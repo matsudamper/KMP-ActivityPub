@@ -2,7 +2,6 @@ package net.matsudamper.kmp.activitypub.frontend.screen
 
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
-import net.matsudamper.kmp.activitypub.frontend.logic.language.LanguageTag
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserCustomEmoji
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserHomeTimelineResult
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserLinkPreviewsResult
@@ -437,7 +436,7 @@ private fun createTranslateButton(
     if (!isWrittenInOtherLanguage(postLanguageTag = source.languageTag, viewerLanguage = translation.viewerLanguage)) return null
     return PostItemUiState.TranslateButton(
         text = when (progress) {
-            null -> "翻訳"
+            null, PostTranslationProgress.ShowingOriginal -> "翻訳"
             PostTranslationProgress.Translating -> "翻訳中"
             is PostTranslationProgress.Translated -> "原文を表示"
         },
@@ -449,13 +448,3 @@ private fun createTranslateButton(
         },
     )
 }
-
-/**
- * 地域や文字体系が違っても、言語が同じなら同じとみなす。設定した言語が分からなければ、違うとは言えないので false
- */
-private fun isWrittenInOtherLanguage(postLanguageTag: String, viewerLanguage: LanguageTag?): Boolean {
-    if (viewerLanguage == null) return false
-    return !primaryLanguageOf(postLanguageTag).equals(primaryLanguageOf(viewerLanguage.value), ignoreCase = true)
-}
-
-private fun primaryLanguageOf(languageTag: String): String = languageTag.substringBefore('-')

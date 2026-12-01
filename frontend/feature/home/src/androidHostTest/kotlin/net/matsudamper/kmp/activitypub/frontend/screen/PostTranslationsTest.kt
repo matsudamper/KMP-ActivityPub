@@ -31,7 +31,61 @@ class PostTranslationsTest {
         assertEquals(PostTranslationProgress.Translated("こんにちは"), translations.stateFlow.value.progressBySource[PostTranslationSource(text = "hello", languageTag = "en")])
 
         translations.toggle(PostTranslationSource(text = "hello", languageTag = "en"))
-        assertEquals(mapOf(), translations.stateFlow.value.progressBySource)
+        assertEquals(PostTranslationProgress.ShowingOriginal, translations.stateFlow.value.progressBySource[PostTranslationSource(text = "hello", languageTag = "en")])
+        assertEquals(0, failedCount)
+    }
+
+    @Test
+    fun translateAutomaticallyTranslatesOnlyOtherLanguages() = runTest {
+        val translations = PostTranslations(
+            translator = FakeTextTranslator(translatedBySourceText = mapOf("hello" to "こんにちは", "やあ" to "やあ")),
+            languageSettingStore = FakeLanguageSettingStore(),
+            coroutineScope = backgroundScope,
+            onFailed = {},
+        )
+        runCurrent()
+
+        translations.translateAutomatically(PostTranslationSource(text = "hello", languageTag = "en"))
+        translations.translateAutomatically(PostTranslationSource(text = "やあ", languageTag = "ja-JP"))
+        runCurrent()
+        assertEquals(
+            mapOf(PostTranslationSource(text = "hello", languageTag = "en") to PostTranslationProgress.Translated("こんにちは")),
+            translations.stateFlow.value.progressBySource,
+        )
+    }
+
+    @Test
+    fun translateAutomaticallyKeepsTheOriginalTheViewerRestored() = runTest {
+        val translations = PostTranslations(
+            translator = FakeTextTranslator(translatedBySourceText = mapOf("hello" to "こんにちは")),
+            languageSettingStore = FakeLanguageSettingStore(),
+            coroutineScope = backgroundScope,
+            onFailed = {},
+        )
+        runCurrent()
+        translations.translateAutomatically(PostTranslationSource(text = "hello", languageTag = "en"))
+        runCurrent()
+        translations.toggle(PostTranslationSource(text = "hello", languageTag = "en"))
+
+        translations.translateAutomatically(PostTranslationSource(text = "hello", languageTag = "en"))
+        runCurrent()
+        assertEquals(PostTranslationProgress.ShowingOriginal, translations.stateFlow.value.progressBySource[PostTranslationSource(text = "hello", languageTag = "en")])
+    }
+
+    @Test
+    fun failedAutomaticTranslationKeepsTheOriginalWithoutReporting() = runTest {
+        var failedCount = 0
+        val translations = PostTranslations(
+            translator = FakeTextTranslator(translatedBySourceText = mapOf()),
+            languageSettingStore = FakeLanguageSettingStore(),
+            coroutineScope = backgroundScope,
+            onFailed = { failedCount++ },
+        )
+        runCurrent()
+
+        translations.translateAutomatically(PostTranslationSource(text = "hello", languageTag = "en"))
+        runCurrent()
+        assertEquals(PostTranslationProgress.ShowingOriginal, translations.stateFlow.value.progressBySource[PostTranslationSource(text = "hello", languageTag = "en")])
         assertEquals(0, failedCount)
     }
 

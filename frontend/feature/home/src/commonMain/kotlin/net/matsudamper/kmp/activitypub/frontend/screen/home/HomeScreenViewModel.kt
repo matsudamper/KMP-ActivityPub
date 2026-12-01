@@ -72,6 +72,7 @@ import net.matsudamper.kmp.activitypub.frontend.screen.NoteDeletionState
 import net.matsudamper.kmp.activitypub.frontend.screen.POST_TRANSLATION_FAILED_MESSAGE
 import net.matsudamper.kmp.activitypub.frontend.screen.PostActorLabel
 import net.matsudamper.kmp.activitypub.frontend.screen.PostTapAction
+import net.matsudamper.kmp.activitypub.frontend.screen.PostTranslationSource
 import net.matsudamper.kmp.activitypub.frontend.screen.PostTranslationState
 import net.matsudamper.kmp.activitypub.frontend.screen.PostTranslations
 import net.matsudamper.kmp.activitypub.frontend.screen.PostedAtRefreshTicker
@@ -943,7 +944,7 @@ internal class HomeScreenViewModel(
             is NotificationsState.Loaded -> {
                 val items = when (val result = notifications.data.toUserNotificationsResult()) {
                     is UserNotificationsResult.Success -> result.notifications.map { notification ->
-                        createTimelineItem(viewModelState, TimelineFeeds.Entry.Notification(notification))
+                        createTimelineItem(viewModelState, TimelineFeeds.Entry.Notification(notification), translatesAutomatically = false)
                     }
 
                     UserNotificationsResult.NotLoggedIn -> listOf()
@@ -1845,7 +1846,7 @@ internal class HomeScreenViewModel(
             HomeScreenUiState.TimelineColumn(
                 title = column.name,
                 listStateKey = column.id,
-                items = feeds.mergedEntries(column.sources).map { entry -> createTimelineItem(viewModelState, entry) },
+                items = feeds.mergedEntries(column.sources).map { entry -> createTimelineItem(viewModelState, entry, translatesAutomatically = true) },
                 footer = createTimelineFooter(feeds.appendOf(column.sources)),
                 selected = column.id == selectedColumn?.id,
                 fontSize = column.fontSize.toAppFontSize(),
@@ -1944,7 +1945,11 @@ internal class HomeScreenViewModel(
         )
     }
 
-    private fun createTimelineItem(viewModelState: ViewModelState, entry: TimelineFeeds.Entry): TimelineItemUiState {
+    private fun createTimelineItem(
+        viewModelState: ViewModelState,
+        entry: TimelineFeeds.Entry,
+        translatesAutomatically: Boolean,
+    ): TimelineItemUiState {
         val navigateToProfile: (username: String) -> Unit = { username ->
             viewModelScope.launch { events.send { it.navigateToUserProfile(username) } }
         }
@@ -1953,6 +1958,7 @@ internal class HomeScreenViewModel(
                 createTimelinePostItem(
                     viewModelState = viewModelState,
                     post = entry.post,
+                    translatesAutomatically = translatesAutomatically,
                     actorLabel = entry.post.boostedBy?.let { booster ->
                         // このサーバーのアカウントのブーストでタイムラインに載るのは、自分のブーストだけ
                         PostActorLabel.Boost(actor = booster, byViewer = booster.host == null, navigateToProfile = navigateToProfile)
@@ -1972,7 +1978,7 @@ internal class HomeScreenViewModel(
                 if (post == null) {
                     TimelineItemUiState.ActorOnly(createActorLabelUiState(label = actorLabel, cancelledLabelVisible = false))
                 } else {
-                    TimelineItemUiState.Post(createTimelinePostItem(viewModelState = viewModelState, post = post, actorLabel = actorLabel))
+                    TimelineItemUiState.Post(createTimelinePostItem(viewModelState = viewModelState, post = post, actorLabel = actorLabel, translatesAutomatically = translatesAutomatically))
                 }
             }
         }
@@ -1982,6 +1988,7 @@ internal class HomeScreenViewModel(
         viewModelState: ViewModelState,
         post: UserHomeTimelineResult.Post,
         actorLabel: PostActorLabel?,
+        translatesAutomatically: Boolean,
     ): PostItemUiState {
         return createPostItemUiState(
             replyLabel = createPostItemReplyLabel(
@@ -2042,6 +2049,10 @@ internal class HomeScreenViewModel(
                 if (post.hasReplyTarget) {
                     loadReplyTargetAuthor(post.id)
                 }
+                val language = post.body.language
+                if (translatesAutomatically && language != null) {
+                    postTranslations.translateAutomatically(PostTranslationSource(text = post.body.content, languageTag = language))
+                }
             },
         )
     }
@@ -2064,7 +2075,7 @@ internal class HomeScreenViewModel(
             )
 
             is SearchResultState.PostsLoaded -> HomeScreenUiState.SearchResult.PostsLoaded(
-                items = result.posts.map { post -> createTimelinePostItem(viewModelState = viewModelState, post = post, actorLabel = null) },
+                items = result.posts.map { post -> createTimelinePostItem(viewModelState = viewModelState, post = post, actorLabel = null, translatesAutomatically = false) },
                 emptyMessage = if (result.posts.isEmpty()) SEARCH_EMPTY_MESSAGE else null,
                 loadMoreButtonVisible = result.nextCursor != null,
             )

@@ -50,21 +50,43 @@ internal class PostTranslations(
         when (state.progressBySource[source]) {
             PostTranslationProgress.Translating -> Unit
 
-            is PostTranslationProgress.Translated -> updateProgress { it - source }
+            is PostTranslationProgress.Translated -> updateProgress { it + (source to PostTranslationProgress.ShowingOriginal) }
 
-            null -> {
-                updateProgress { it + (source to PostTranslationProgress.Translating) }
-                coroutineScope.launch {
-                    val translated = translator.translate(text = source.text, sourceLanguageTag = source.languageTag, targetLanguage = targetLanguage)
-                    // 訳している間に設定の言語が変わったら、前の言語への訳なので捨てる
-                    if (mutableStateFlow.value.viewerLanguage != targetLanguage) return@launch
-                    if (translated == null) {
-                        updateProgress { it - source }
-                        onFailed()
-                    } else {
-                        updateProgress { it + (source to PostTranslationProgress.Translated(translated)) }
-                    }
-                }
+            PostTranslationProgress.ShowingOriginal,
+            null,
+            -> startTranslation(source = source, targetLanguage = targetLanguage, progressOnFailure = null, notifiesFailure = true)
+        }
+    }
+
+    /**
+     * 設定した言語と違う言語の本文なら訳す。一度でも訳し始めた本文や、原文に戻した本文は訳し直さない
+     */
+    fun translateAutomatically(source: PostTranslationSource) {
+        val state = mutableStateFlow.value
+        if (!state.translatorSupported) return
+        if (!isWrittenInOtherLanguage(postLanguageTag = source.languageTag, viewerLanguage = state.viewerLanguage)) return
+        val targetLanguage = state.viewerLanguage ?: return
+        if (source in state.progressBySource) return
+        // 見えた投稿ごとに失敗を知らせるとうるさいので知らせない。原文のままにして、表示し直すたびに訳し直さない
+        startTranslation(source = source, targetLanguage = targetLanguage, progressOnFailure = PostTranslationProgress.ShowingOriginal, notifiesFailure = false)
+    }
+
+    private fun startTranslation(
+        source: PostTranslationSource,
+        targetLanguage: LanguageTag,
+        progressOnFailure: PostTranslationProgress?,
+        notifiesFailure: Boolean,
+    ) {
+        updateProgress { it + (source to PostTranslationProgress.Translating) }
+        coroutineScope.launch {
+            val translated = translator.translate(text = source.text, sourceLanguageTag = source.languageTag, targetLanguage = targetLanguage)
+            // 訳している間に設定の言語が変わったら、前の言語への訳なので捨てる
+            if (mutableStateFlow.value.viewerLanguage != targetLanguage) return@launch
+            if (translated == null) {
+                updateProgress { if (progressOnFailure == null) it - source else it + (source to progressOnFailure) }
+                if (notifiesFailure) onFailed()
+            } else {
+                updateProgress { it + (source to PostTranslationProgress.Translated(translated)) }
             }
         }
     }
@@ -77,7 +99,7 @@ internal class PostTranslations(
 /**
  * @param viewerLanguage 設定した言語。まだ読めていないか、決まっていなければ null
  * @param translatorSupported この端末で翻訳を使えるか
- * @param progressBySource 訳している途中か、訳し終えた本文。原文のまま出している本文は入らない
+ * @param progressBySource 訳している途中か、訳し終えたか、訳した後に原文へ戻した本文。一度も訳していない本文は入らない
  */
 internal data class PostTranslationState(
     val viewerLanguage: LanguageTag?,
@@ -94,6 +116,21 @@ internal sealed interface PostTranslationProgress {
     data object Translating : PostTranslationProgress
 
     data class Translated(val text: String) : PostTranslationProgress
+
+    /**
+     * 訳した後に原文へ戻したか、自動の翻訳に失敗した。自動では訳し直さない
+     */
+    data object ShowingOriginal : PostTranslationProgress
 }
+
+/**
+ * 地域や文字体系が違っても、言語が同じなら同じとみなす。設定した言語が分からなければ、違うとは言えないので false
+ */
+internal fun isWrittenInOtherLanguage(postLanguageTag: String, viewerLanguage: LanguageTag?): Boolean {
+    if (viewerLanguage == null) return false
+    return !primaryLanguageOf(postLanguageTag).equals(primaryLanguageOf(viewerLanguage.value), ignoreCase = true)
+}
+
+private fun primaryLanguageOf(languageTag: String): String = languageTag.substringBefore('-')
 
 internal const val POST_TRANSLATION_FAILED_MESSAGE = "翻訳できませんでした"
