@@ -21,7 +21,7 @@ pluginManagement {
 // 評価される時点で catalog のアクセサがまだ無いため
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-    id("com.github.burrunan.s3-build-cache") version "1.9.11"
+    id("com.github.burrunan.s3-build-cache") version "1.9.12"
 }
 
 val remoteBuildCacheAccessKeyId: String? = System.getenv("S3_BUILD_CACHE_ACCESS_KEY_ID")
