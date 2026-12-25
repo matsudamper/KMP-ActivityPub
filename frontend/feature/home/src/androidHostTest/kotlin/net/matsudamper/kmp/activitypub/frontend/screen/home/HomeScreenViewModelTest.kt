@@ -51,6 +51,7 @@ import net.matsudamper.kmp.activitypub.frontend.logic.timeline.TimelineSource
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserApi
 import net.matsudamper.kmp.activitypub.frontend.screen.CreateOpenOriginalMenuItemsUseCase
 import net.matsudamper.kmp.activitypub.frontend.screen.PostedAtRefreshTicker
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlurStore
 import net.matsudamper.kmp.activitypub.frontend.ui.PostItemUiState
 import net.matsudamper.kmp.activitypub.frontend.ui.TimelineItemUiState
 import okio.Buffer
@@ -641,6 +642,7 @@ class HomeScreenViewModelTest {
             FakeColumnWidthStore(),
             FakeLanguageSettingStore(),
             FakeTextTranslator(),
+            SensitiveImageBlurStore(),
         )
         try {
             block(viewModel, engine)

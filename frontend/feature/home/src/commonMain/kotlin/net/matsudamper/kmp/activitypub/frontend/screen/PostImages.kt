@@ -3,42 +3,33 @@ package net.matsudamper.kmp.activitypub.frontend.screen
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserPostImage
 import net.matsudamper.kmp.activitypub.frontend.ui.PostItemUiState
 
-/**
- * @param blurToggled 一括の表示・非表示から、この画像だけ開け閉めして逆にしているか
- */
 internal fun createPostImage(
     image: UserPostImage,
     sensitive: Boolean,
-    sensitiveImagesBlurred: Boolean,
-    blurToggled: Boolean,
+    sensitiveImageBlur: SensitiveImageBlur,
     onOpen: () -> Unit,
-    onToggleBlur: () -> Unit,
+    onToggleBlur: (toggled: Boolean) -> Unit,
 ): PostItemUiState.Image {
-    val blurred = sensitive && sensitiveImagesBlurred != blurToggled
+    val blurred = sensitive && sensitiveImageBlur.isBlurred(image.url)
+    val toggled = image.url !in sensitiveImageBlur.toggledImageUrls
     return PostItemUiState.Image(
         url = image.thumbnailUrl,
         description = image.description,
-        blurToggleButtonVisible = sensitive,
+        blurToggleButtonVisible = sensitive && sensitiveImageBlur.toggleable,
+        clickEnabled = !blurred || sensitiveImageBlur.toggleable,
         blurred = blurred,
         listener = object : PostItemUiState.ImageListener {
             override fun onClick() {
                 if (blurred) {
-                    onToggleBlur()
+                    onToggleBlur(toggled)
                 } else {
                     onOpen()
                 }
             }
 
             override fun onClickBlurToggle() {
-                onToggleBlur()
+                onToggleBlur(toggled)
             }
         },
     )
-}
-
-internal fun Set<String>.withBlurToggled(
-    imageUrls: List<String>,
-    toggled: Boolean,
-): Set<String> {
-    return if (toggled) this + imageUrls else this - imageUrls.toSet()
 }
