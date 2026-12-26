@@ -16,6 +16,7 @@ import net.matsudamper.kmp.activitypub.frontend.logic.passkey.PasskeyOptionsResu
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserApi
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserLoginResult
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserLoginStateResult
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlurStore
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
@@ -24,6 +25,7 @@ internal class LoginScreenViewModel(
     private val passkeyApi: PasskeyApi,
     private val passkeyAuthenticator: PasskeyAuthenticator,
     private val savedStateHandle: SavedStateHandle,
+    private val sensitiveImageBlurStore: SensitiveImageBlurStore,
 ) : ViewModel() {
     private val events = EventSender<Event>()
     internal val eventHandler = events.asHandler()
@@ -120,6 +122,7 @@ internal class LoginScreenViewModel(
                     viewModelStateFlow.update { it.copy(submitting = false) }
                 }
             if (error == null) {
+                sensitiveImageBlurStore.reset()
                 events.send { it.loggedIn() }
             } else {
                 showError(error)
@@ -144,8 +147,13 @@ internal class LoginScreenViewModel(
                     viewModelStateFlow.update { it.copy(submitting = false) }
                 }
             when (result) {
-                PasskeyLoginOutcome.Success -> events.send { it.loggedIn() }
+                PasskeyLoginOutcome.Success -> {
+                    sensitiveImageBlurStore.reset()
+                    events.send { it.loggedIn() }
+                }
+
                 PasskeyLoginOutcome.Cancelled -> Unit
+
                 is PasskeyLoginOutcome.Error -> showError(result.message)
             }
         }
