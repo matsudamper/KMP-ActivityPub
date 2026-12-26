@@ -384,7 +384,7 @@ type PostPollOption {
 
 type PostImage {
     url: String!
-    "元の画像 URL に type=thumbnail を付けたサムネイル用 URL"
+    "縮小した画像の URL。サーバーがサムネイルを作れなければ url と同じ"
     thumbnailUrl: String!
     "画像の説明文。無ければ null"
     description: String

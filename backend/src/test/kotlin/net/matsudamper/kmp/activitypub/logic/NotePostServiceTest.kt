@@ -47,7 +47,7 @@ class NotePostServiceTest {
     private val editedNotes = mutableListOf<PublicNoteId>()
     private val imageStorage = FakeImageStorage()
     private var now: Instant = NOW
-    private val imageUrls = NoteImageUrls(DOMAIN)
+    private val imageUrls = NoteImageUrls(domain = DOMAIN, thumbnailAvailable = false)
     private val remoteActorRepository = FakeRemoteActorRepository()
     private val remoteUserLookups = mutableListOf<String>()
     private val remoteUsers =

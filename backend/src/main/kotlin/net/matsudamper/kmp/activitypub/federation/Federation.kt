@@ -11,6 +11,7 @@ import io.opentelemetry.api.OpenTelemetry
 import net.matsudamper.kmp.activitypub.delivery.DeliveryQueueWorker
 import net.matsudamper.kmp.activitypub.delivery.DeliveryRetryPolicy
 import net.matsudamper.kmp.activitypub.imagestorage.ImageStorage
+import net.matsudamper.kmp.activitypub.imagestorage.ThumbnailRenderer
 import net.matsudamper.kmp.activitypub.logic.AccountService
 import net.matsudamper.kmp.activitypub.logic.BlockDelivery
 import net.matsudamper.kmp.activitypub.logic.BlockLists
@@ -127,6 +128,7 @@ internal class Federation(
     noteCountRepository: NoteCountRepository,
     pollRepository: PollRepository,
     imageStorage: ImageStorage?,
+    thumbnailRenderer: ThumbnailRenderer?,
     instanceActorKeyRepository: InstanceActorKeyRepository,
     unknownObjectTypeRepository: UnknownObjectTypeRepository,
     deliveryTargetLimitService: DeliveryTargetLimitService,
@@ -143,7 +145,7 @@ internal class Federation(
     private val publicAddressHttpClient = PublicAddressHttpClient()
     private val directory = ActorDirectory(domain = domain, stored = AccountActorNames(accountService))
     private val remoteActors = HttpRemoteActors(client = httpClient, openTelemetry = openTelemetry)
-    val noteImageUrls: NoteImageUrls = NoteImageUrls(domain)
+    val noteImageUrls: NoteImageUrls = NoteImageUrls(domain = domain, thumbnailAvailable = thumbnailRenderer != null)
     val noteShareUrls: NoteShareUrls = NoteShareUrls(domain)
     val customEmojiUrls: CustomEmojiUrls = CustomEmojiUrls(domain)
     val customEmojiService: CustomEmojiService = CustomEmojiService(
@@ -388,7 +390,8 @@ internal class Federation(
     /**
      * 画像の置き場が無ければ画像付きの投稿もできないので作らない
      */
-    val noteImageFiles: NoteImageFiles? = imageStorage?.let { NoteImageFiles(noteRepository = noteRepository, imageStorage = it) }
+    val noteImageFiles: NoteImageFiles? =
+        imageStorage?.let { NoteImageFiles(noteRepository = noteRepository, imageStorage = it, thumbnailRenderer = thumbnailRenderer) }
 
     /**
      * 画像の置き場が無ければカスタム絵文字も置けないので作らない
@@ -424,6 +427,7 @@ internal class Federation(
             origin = "https://$domain",
             signingKey = remoteIconProxySigningKey,
             fetcher = PublicAddressRemoteImageFetcher(publicAddressHttpClient),
+            thumbnailRenderer = thumbnailRenderer,
         )
 
     val linkPreviewService: LinkPreviewService =

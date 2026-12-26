@@ -34,7 +34,7 @@ class PageOgpServiceTest {
         accounts = repositories.accountRepository,
         timeline = timeline,
         profileIconUrls = ProfileIconUrls { username -> if (username == "alice") iconUrl else null },
-        noteImageUrls = NoteImageUrls(domain),
+        noteImageUrls = NoteImageUrls(domain = domain, thumbnailAvailable = false),
     )
     private val image = TimelinePostImage.Local(publicId = NoteImagePublicId("img1"), description = "猫の写真", contentType = "image/png")
 

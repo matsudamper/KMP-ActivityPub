@@ -204,6 +204,15 @@ class ServerEnvTest {
     }
 
     @Test
+    fun `IMAGE_RESIZER_ENDPOINT は無くてもよい`() {
+        assertNull(assertNotNull(ServerEnv(S3_REQUIRED).s3).imageResizerEndpoint)
+        assertEquals(
+            URI("http://resizer:8080"),
+            assertNotNull(ServerEnv(S3_REQUIRED + mapOf("IMAGE_RESIZER_ENDPOINT" to "http://resizer:8080")).s3).imageResizerEndpoint,
+        )
+    }
+
+    @Test
     fun `ADMIN_USER_IDS が無ければ管理者はいない`() {
         assertEquals(setOf(), ServerEnv(FEATURES_DISABLED).adminAccountIds)
     }
