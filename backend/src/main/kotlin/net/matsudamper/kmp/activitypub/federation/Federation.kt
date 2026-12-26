@@ -185,6 +185,7 @@ internal class Federation(
             delivery = HttpActivityDelivery(client = httpClient),
             retryPolicy = DeliveryRetryPolicy(initialDelay = 30.seconds, maxDelay = 24.hours, giveUpAfter = 7.days),
             clock = Clock.systemUTC(),
+            ioDispatcher = Dispatchers.IO,
         )
 
     private val followers =

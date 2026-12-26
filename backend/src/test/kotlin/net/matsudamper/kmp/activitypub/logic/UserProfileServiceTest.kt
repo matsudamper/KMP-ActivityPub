@@ -9,12 +9,15 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import net.matsudamper.kmp.activitypub.FakeRepositories
 import net.matsudamper.kmp.activitypub.repository.Note
@@ -33,6 +36,7 @@ import net.matsudamper.kmp.activitypub.repository.TimelinePostImage
 import net.matsudamper.kmp.activitypub.shared.AccountId
 import net.matsudamper.kmp.activitypub.shared.PublicNoteId
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class UserProfileServiceTest {
     private val repositories = FakeRepositories()
     private val viewer = repositories.accountRepository.add("alice", "hash", "type")
@@ -97,6 +101,7 @@ class UserProfileServiceTest {
             return RemoteUserProfile(RemoteUser(actorUri, "bob", "Bob", null, listOf()), "https://remote.example/header.png", "自己紹介", fields)
         }
     }
+    private val testDispatcher = StandardTestDispatcher()
     private val service = UserProfileService(
         accounts = repositories.accountRepository,
         remoteActors = repositories.remoteActorRepository,
@@ -111,10 +116,11 @@ class UserProfileServiceTest {
         following = following,
         remoteProfiles = remoteProfiles,
         localDomain = "local.example",
+        remoteFetchDispatcher = testDispatcher,
     )
 
     @Test
-    fun unfollowedUserLoadsRemotePosts() = runBlocking {
+    fun unfollowedUserLoadsRemotePosts() = runTest(testDispatcher) {
         val profile = assertNotNull(service.profile("bob@remote.example", viewer))
         assertEquals(listOf("profile"), requests)
         assertEquals("自己紹介", profile.biography)
@@ -127,7 +133,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun unfollowedUserProfileHasLinksFromFields() = runBlocking {
+    fun unfollowedUserProfileHasLinksFromFields() = runTest(testDispatcher) {
         fields = listOf(
             RemoteProfileField(
                 name = "Web",
@@ -147,22 +153,21 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun profileDoesNotWaitForOutbox() = runBlocking {
+    fun profileDoesNotWaitForOutbox() = runTest(testDispatcher) {
         outbox = {
             delay(1.minutes)
             null
         }
 
-        val startedAt = System.nanoTime()
         assertNotNull(service.profile("bob@remote.example", viewer))
 
-        assertTrue((System.nanoTime() - startedAt).nanoseconds < 1.seconds)
+        assertEquals(0, currentTime)
         assertEquals(listOf(), featuredRequests)
         assertEquals(listOf("profile"), requests)
     }
 
     @Test
-    fun storedPostKeepsReactionsButShowsTheLatestFetchedContent() = runBlocking {
+    fun storedPostKeepsReactionsButShowsTheLatestFetchedContent() = runTest(testDispatcher) {
         repositories.timelineRepository.storedFetchedNotes["https://remote.example/notes/1"] =
             storedPost("<p>保存した投稿</p>", summary = null, sensitive = false).copy(boostedByMe = false)
 
@@ -178,7 +183,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun storedQuoteKeepsQuoteTargetEvenIfOutboxDoesNotTellIt() = runBlocking {
+    fun storedQuoteKeepsQuoteTargetEvenIfOutboxDoesNotTellIt() = runTest(testDispatcher) {
         repositories.timelineRepository.storedFetchedNotes["https://remote.example/notes/1"] =
             storedPost("<p>保存した投稿</p>", summary = null, sensitive = false).copy(quoteUri = "https://other.example/notes/9")
 
@@ -186,7 +191,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun unsavedPostsAreNotStoredButCanBeLikedAndBoostedLater() = runBlocking {
+    fun unsavedPostsAreNotStoredButCanBeLikedAndBoostedLater() = runTest(testDispatcher) {
         val post = firstPage("bob@remote.example", viewer).posts.single()
 
         val unsavedId = UnsavedRemoteNoteId.of("https://remote.example/notes/1")
@@ -200,7 +205,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun followedUserHeaderComesFromStoredActor() = runBlocking {
+    fun followedUserHeaderComesFromStoredActor() = runTest(testDispatcher) {
         repositories.remoteActorRepository.save(
             RemoteActorRecord(actorUri, "$actorUri/inbox", null, "key", RemoteActorProfileRecord("bob", "Bob", null, null, "https://remote.example/stored-header.png", listOf(), null, listOf())),
             Instant.EPOCH,
@@ -214,7 +219,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun followedUserBiographyAndLinksComeFromStoredActor() = runBlocking {
+    fun followedUserBiographyAndLinksComeFromStoredActor() = runTest(testDispatcher) {
         val storedProfile = RemoteActorProfileRecord(
             preferredUsername = "bob",
             displayName = "Bob",
@@ -239,7 +244,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun storedActorLoadsProfileByUriWithoutResolvingAcct() = runBlocking {
+    fun storedActorLoadsProfileByUriWithoutResolvingAcct() = runTest(testDispatcher) {
         repositories.remoteActorRepository.add(RemoteActorSearchRecord(actorUri, "bob", "保存済みの Bob", null, listOf(), Instant.EPOCH))
         val profile = assertNotNull(service.profile("bob@remote.example", viewer))
         val posts = firstPage("bob@remote.example", viewer).posts
@@ -250,7 +255,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun followedUserFallsBackToStoredPostsWhenOutboxCannotBeRead() = runBlocking {
+    fun followedUserFallsBackToStoredPostsWhenOutboxCannotBeRead() = runTest(testDispatcher) {
         outbox = { null }
         repositories.timelineRepository.actorPosts.add(storedPost("<p>受け取った投稿</p>", summary = null, sensitive = false))
         repositories.timelineRepository.actorPosts.add(storedPost("<p>閲覧注意の本文</p>", summary = "注意書き", sensitive = true))
@@ -270,7 +275,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun followedUserBoostsHaveBoostedNoteAuthor() = runBlocking {
+    fun followedUserBoostsHaveBoostedNoteAuthor() = runTest(testDispatcher) {
         val authorUri = "https://other.example/users/carol"
         repositories.timelineRepository.actorPosts.add(
             storedPost("<p>ブーストされた投稿</p>", summary = null, sensitive = false).copy(
@@ -297,7 +302,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun canonicalActorFollowingStillReadsOutbox() = runBlocking {
+    fun canonicalActorFollowingStillReadsOutbox() = runTest(testDispatcher) {
         following.setFollowing(viewer, actorUri, true)
         val profile = assertNotNull(service.profile("bob@remote.example", viewer))
         val posts = firstPage("bob@remote.example", viewer).posts
@@ -307,7 +312,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun followedUserPostsMixOutboxAndStoredPostsAndContinueFromOutbox() = runBlocking {
+    fun followedUserPostsMixOutboxAndStoredPostsAndContinueFromOutbox() = runTest(testDispatcher) {
         outbox = { from ->
             when (from) {
                 null -> RemoteNotesPage(
@@ -353,7 +358,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun storedPostsOlderThanTheEndOfOutboxAreReadInPagesWithoutDuplicates() = runBlocking {
+    fun storedPostsOlderThanTheEndOfOutboxAreReadInPagesWithoutDuplicates() = runTest(testDispatcher) {
         outbox = { RemoteNotesPage(notes = listOf(remoteNote("<p>outbox</p>", "https://remote.example/notes/outbox", publishedAt = Instant.ofEpochSecond(100))), next = null) }
         // outbox に載らないブーストが 1 ページより多くある
         (1..25).reversed().forEach { index ->
@@ -380,7 +385,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun oldPinnedPostIsNotRepeatedOnLaterPages() = runBlocking {
+    fun oldPinnedPostIsNotRepeatedOnLaterPages() = runTest(testDispatcher) {
         featured = { listOf(remoteNote("<p>固定した古い投稿</p>", "https://remote.example/notes/old", publishedAt = Instant.ofEpochSecond(10))) }
         outbox = { from ->
             if (from == null) {
@@ -402,7 +407,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun storedPostAtTheSameTimeAsPageBoundaryIsShownOnce() = runBlocking {
+    fun storedPostAtTheSameTimeAsPageBoundaryIsShownOnce() = runTest(testDispatcher) {
         outbox = { from ->
             if (from == null) {
                 RemoteNotesPage(
@@ -438,7 +443,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun storedPostAtTheBoundaryIsShownOnceAfterAnOutboxPageWithoutNotes() = runBlocking {
+    fun storedPostAtTheBoundaryIsShownOnceAfterAnOutboxPageWithoutNotes() = runTest(testDispatcher) {
         outbox = { from ->
             when (from) {
                 null -> RemoteNotesPage(
@@ -473,7 +478,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun storedPostAtTheBoundaryIsShownOnceWhenTheNextOutboxPageEndsAtTheSameTime() = runBlocking {
+    fun storedPostAtTheBoundaryIsShownOnceWhenTheNextOutboxPageEndsAtTheSameTime() = runTest(testDispatcher) {
         outbox = { from ->
             when (from) {
                 null -> RemoteNotesPage(
@@ -510,7 +515,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun outboxPagesPointingBackToEachOtherEndWithoutRepeatingPosts() = runBlocking {
+    fun outboxPagesPointingBackToEachOtherEndWithoutRepeatingPosts() = runTest(testDispatcher) {
         val newest = remoteNote("<p>新しい</p>", "https://remote.example/notes/newest", publishedAt = Instant.ofEpochSecond(30))
         val middle = remoteNote("<p>真ん中</p>", "https://remote.example/notes/middle", publishedAt = Instant.ofEpochSecond(20))
         val oldest = remoteNote("<p>古い</p>", "https://remote.example/notes/oldest", publishedAt = Instant.ofEpochSecond(10))
@@ -529,7 +534,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun outboxPagesWithOnlyShownPostsDoNotStopReadingLaterPages() = runBlocking {
+    fun outboxPagesWithOnlyShownPostsDoNotStopReadingLaterPages() = runTest(testDispatcher) {
         val newest = remoteNote("<p>新しい</p>", "https://remote.example/notes/newest", publishedAt = Instant.ofEpochSecond(30))
         val middle = remoteNote("<p>真ん中</p>", "https://remote.example/notes/middle", publishedAt = Instant.ofEpochSecond(20))
         val oldest = remoteNote("<p>古い</p>", "https://remote.example/notes/oldest", publishedAt = Instant.ofEpochSecond(10))
@@ -549,7 +554,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun remotePostsContinuationNeedsLoginAndReportsUnreadableOutbox() = runBlocking {
+    fun remotePostsContinuationNeedsLoginAndReportsUnreadableOutbox() = runTest(testDispatcher) {
         val cursor = ProfilePostCursor.Remote(
             actorUri = actorUri,
             outbox = OutboxPosition(pageId = "page-2", itemOffset = 0),
@@ -564,7 +569,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun localProfileContinuesNotesAndBoostsWithoutGapsOrPinnedDuplicates() = runBlocking {
+    fun localProfileContinuesNotesAndBoostsWithoutGapsOrPinnedDuplicates() = runTest(testDispatcher) {
         (1..25).forEach { index ->
             repositories.noteRepository.notes.add(
                 Note(PublicNoteId("note-$index"), "alice", "<p>投稿 $index</p>", null, null, Instant.ofEpochSecond(index * 10L), null, listOf(), null, null, null, listOf(), sensitive = false),
@@ -590,7 +595,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun localProfileUsesStoredPosts() = runBlocking {
+    fun localProfileUsesStoredPosts() = runTest(testDispatcher) {
         repositories.noteRepository.notes.add(Note(PublicNoteId("note-1"), "alice", "<p>保存済みの投稿</p>", null, null, Instant.EPOCH, null, listOf(), null, null, null, listOf(), sensitive = false))
         val post = firstPage("alice", viewer).posts.single()
         assertEquals(listOf(), requests)
@@ -599,7 +604,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun localQuotePostHasQuoteTarget() = runBlocking {
+    fun localQuotePostHasQuoteTarget() = runTest(testDispatcher) {
         repositories.noteRepository.notes.add(
             Note(PublicNoteId("note-1"), "alice", "", null, null, Instant.EPOCH, null, listOf(), null, "https://remote.example/notes/9", null, listOf(), sensitive = false),
         )
@@ -611,7 +616,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun ownLocalPostsHaveDeletableNoteIdButOthersDoNot() = runBlocking {
+    fun ownLocalPostsHaveDeletableNoteIdButOthersDoNot() = runTest(testDispatcher) {
         repositories.accountRepository.add("carol", "hash", "type")
         repositories.noteRepository.notes.add(Note(PublicNoteId("note-alice"), "alice", "<p>自分の投稿</p>", null, null, Instant.EPOCH, null, listOf(), null, null, null, listOf(), sensitive = false))
         repositories.noteRepository.notes.add(Note(PublicNoteId("note-carol"), "carol", "<p>他の人の投稿</p>", null, null, Instant.EPOCH, null, listOf(), null, null, null, listOf(), sensitive = false))
@@ -621,7 +626,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun othersLocalPostsCanBeOpened() = runBlocking {
+    fun othersLocalPostsCanBeOpened() = runTest(testDispatcher) {
         repositories.accountRepository.add("carol", "hash", "type")
         repositories.noteRepository.notes.add(Note(PublicNoteId("note-carol"), "carol", "<p>他の人の投稿</p>", null, null, Instant.EPOCH, null, listOf(), null, null, null, listOf(), sensitive = false))
 
@@ -633,7 +638,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun localProfileShowsOwnBoostsAtTheTimeTheyWereBoosted() = runBlocking {
+    fun localProfileShowsOwnBoostsAtTheTimeTheyWereBoosted() = runTest(testDispatcher) {
         repositories.noteRepository.notes.add(
             Note(PublicNoteId("note-alice"), "alice", "<p>自分の投稿</p>", null, null, Instant.ofEpochMilli(1_000), null, listOf(), null, null, null, listOf(), sensitive = false),
         )
@@ -668,7 +673,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun pinnedPostsComeFirstWithoutDuplicates() = runBlocking {
+    fun pinnedPostsComeFirstWithoutDuplicates() = runTest(testDispatcher) {
         repositories.noteRepository.notes.add(Note(PublicNoteId("old"), "alice", "<p>古い投稿</p>", null, null, Instant.EPOCH, null, listOf(), null, null, null, listOf(), sensitive = false))
         repositories.noteRepository.notes.add(
             Note(PublicNoteId("new"), "alice", "<p>新しい投稿</p>", null, null, Instant.EPOCH.plusSeconds(1), null, listOf(), null, null, null, listOf(), sensitive = false),
@@ -682,7 +687,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun onlyOwnProfilePostsHavePinnableNoteId() = runBlocking {
+    fun onlyOwnProfilePostsHavePinnableNoteId() = runTest(testDispatcher) {
         val carol = repositories.accountRepository.add("carol", "hash", "type")
         repositories.noteRepository.notes.add(Note(PublicNoteId("note-carol"), "carol", "<p>他の人の投稿</p>", null, null, Instant.EPOCH, null, listOf(), null, null, null, listOf(), sensitive = false))
 
@@ -691,7 +696,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun emptyUsernameDoesNotFetchRemoteProfile() = runBlocking {
+    fun emptyUsernameDoesNotFetchRemoteProfile() = runTest(testDispatcher) {
         for (acct in listOf("", "@", "@@remote.example")) {
             assertNull(service.profile(acct, viewer))
             assertEquals(ProfilePostsResult.NotFound, service.firstPosts(acct, viewer))
@@ -700,7 +705,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun emptyHostUsesLocalProfile() = runBlocking {
+    fun emptyHostUsesLocalProfile() = runTest(testDispatcher) {
         val profile = assertNotNull(service.profile("alice@", viewer))
         assertEquals("alice", profile.user.username)
         assertEquals("local.example", profile.user.host)
@@ -709,14 +714,14 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun anonymousViewerDoesNotFetchRemoteProfile() = runBlocking {
+    fun anonymousViewerDoesNotFetchRemoteProfile() = runTest(testDispatcher) {
         assertNull(service.profile("bob@remote.example", null))
         assertEquals(ProfilePostsResult.NotFound, service.firstPosts("bob@remote.example", null))
         assertEquals(listOf(), requests)
     }
 
     @Test
-    fun anonymousViewerSeesStoredRemoteProfileAndPostsWithoutFetching() = runBlocking {
+    fun anonymousViewerSeesStoredRemoteProfileAndPostsWithoutFetching() = runTest(testDispatcher) {
         repositories.remoteActorRepository.add(RemoteActorSearchRecord(actorUri, "bob", "保存済みの Bob", null, listOf(), Instant.EPOCH))
         repositories.timelineRepository.actorPosts.add(storedPost("<p>保存した投稿</p>", summary = null, sensitive = false))
 
@@ -733,7 +738,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun unfollowedUserFeaturedPostsComeFirstWithoutDuplicates() = runBlocking {
+    fun unfollowedUserFeaturedPostsComeFirstWithoutDuplicates() = runTest(testDispatcher) {
         featured = {
             listOf(
                 remoteNote("<p>固定した投稿</p>", "https://remote.example/notes/pinned"),
@@ -749,7 +754,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun firstRemotePageFetchesActorOnceForOutboxAndFeaturedPosts() = runBlocking {
+    fun firstRemotePageFetchesActorOnceForOutboxAndFeaturedPosts() = runTest(testDispatcher) {
         featured = { listOf(remoteNote("<p>固定した投稿</p>", "https://remote.example/notes/pinned")) }
 
         val posts = firstPage("bob@remote.example", viewer).posts
@@ -761,7 +766,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun followedUserFeaturedPostUsesStoredPost() = runBlocking {
+    fun followedUserFeaturedPostUsesStoredPost() = runTest(testDispatcher) {
         repositories.timelineRepository.actorPosts.add(storedPost("<p>受け取った投稿</p>", summary = null, sensitive = false))
         repositories.remoteActorRepository.add(RemoteActorSearchRecord(actorUri, "bob", "保存済みの Bob", null, listOf(), Instant.EPOCH))
         following.setFollowing(viewer, actorUri, true)
@@ -775,7 +780,7 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun featuredFailureStillShowsProfile() = runBlocking {
+    fun featuredFailureStillShowsProfile() = runTest(testDispatcher) {
         featured = { error("相手のサーバーに接続できない") }
 
         val posts = firstPage("bob@remote.example", viewer).posts
@@ -785,21 +790,20 @@ class UserProfileServiceTest {
     }
 
     @Test
-    fun featuredRequestIgnoringCancellationDoesNotHoldProfile() = runBlocking {
+    fun featuredRequestIgnoringCancellationDoesNotHoldProfile() = runTest(testDispatcher) {
         featured = {
             withContext(NonCancellable) { delay(1.minutes) }
             listOf()
         }
 
-        val startedAt = System.nanoTime()
         val posts = firstPage("bob@remote.example", viewer).posts
 
-        assertTrue((System.nanoTime() - startedAt).nanoseconds < 30.seconds)
+        assertTrue(currentTime.milliseconds < 30.seconds)
         assertEquals(listOf("<p>最新の投稿</p>"), posts.map { it.contentHtml })
     }
 
     @Test
-    fun slowFeaturedRequestDoesNotHoldProfile() = runBlocking {
+    fun slowFeaturedRequestDoesNotHoldProfile() = runTest(testDispatcher) {
         featured = {
             delay(1.minutes)
             listOf(remoteNote("<p>固定した投稿</p>", "https://remote.example/notes/pinned"))

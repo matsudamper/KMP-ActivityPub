@@ -7,8 +7,8 @@ import java.util.Locale
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -55,9 +55,10 @@ class UserProfileService(
     private val following: FollowingService,
     private val remoteProfiles: RemoteUserProfiles?,
     private val localDomain: String,
+    remoteFetchDispatcher: CoroutineDispatcher,
 ) {
     private val logger = LoggerFactory.getLogger(UserProfileService::class.java)
-    private val remoteFetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val remoteFetchScope = CoroutineScope(SupervisorJob() + remoteFetchDispatcher)
 
     /**
      * プロフィールの情報だけを返す。投稿は相手のサーバーの outbox を待つことがあるので、[firstPosts] で別に読む。

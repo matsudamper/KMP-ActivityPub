@@ -3,6 +3,7 @@ package net.matsudamper.kmp.activitypub
 import java.time.Clock
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.Dispatchers
 import net.matsudamper.kmp.activitypub.federation.Federation
 import net.matsudamper.kmp.activitypub.imagestorage.ImageStorage
 import net.matsudamper.kmp.activitypub.imagestorage.s3.S3ImageStorage
@@ -204,6 +205,7 @@ class AppDependencies(
         following = followingService,
         remoteProfiles = federation?.remoteUserProfiles,
         localDomain = checkNotNull(env.domain),
+        remoteFetchDispatcher = Dispatchers.IO,
     )
 
     val actorBlockService: ActorBlockService = ActorBlockService(
@@ -223,6 +225,7 @@ class AppDependencies(
         remoteLikes = federation?.remoteLikedCollections,
         unsavedNotes = federation?.unsavedRemoteNotes,
         localDomain = checkNotNull(env.domain),
+        remoteFetchDispatcher = Dispatchers.IO,
     )
 
     val notePinService: NotePinService = NotePinService(
