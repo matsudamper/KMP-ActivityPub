@@ -299,22 +299,30 @@ class HomeScreenViewModelTest {
     @Test
     fun streamGivesUpAfterConsecutiveFailuresAndReconnectIconRestartsIt() = withViewModel { viewModel, engine ->
         subscriptionRejected.value = true
-        engine.responses.send { page(listOf("a"), null) }
-        // 諦めるまでに自動でつなぎ直す 4 回とも、切れていた間の投稿を埋めるために読み直す
-        repeat(4) { engine.responses.send { page(listOf("a"), null) } }
+        val reconnectResponseAllowed = CompletableDeferred<Unit>()
+        // 最初と自動でつなぎ直す 4 回の読み込みは、応答を取る前に次の読み込みで打ち切られることがあり、使う応答の数は決まらない。
+        // 余った応答を再接続の読み直しが取ってもよいよう、どちらの応答かは応答の時点で決める
+        repeat(6) {
+            engine.responses.send {
+                if (subscriptionRejected.value) {
+                    page(listOf("a"), null)
+                } else {
+                    reconnectResponseAllowed.await()
+                    page(listOf("b", "a"), null)
+                }
+            }
+        }
         viewModel.uiStateFlow.value.listener.onScreenShown()
         assertFalse(viewModel.uiStateFlow.value.timelineRefreshing)
         viewModel.uiStateFlow.first { it.timelineStreamStatus == HomeScreenUiState.TimelineStreamStatus.Disconnected }
 
         subscriptionRejected.value = false
-        val pending = CompletableDeferred<HttpResponse>()
-        engine.responses.send { pending.await() }
         viewModel.uiStateFlow.value.listener.onClickTimelineStreamStatus()
         runCurrent()
         // 再接続の読み直しは引っ張って更新したときの表示を出さず、アイコンで再接続中を見せる
         assertFalse(viewModel.uiStateFlow.value.timelineRefreshing)
         assertEquals(HomeScreenUiState.TimelineStreamStatus.WaitingToReconnect, viewModel.uiStateFlow.value.timelineStreamStatus)
-        pending.complete(page(listOf("b", "a"), null))
+        reconnectResponseAllowed.complete(Unit)
         viewModel.uiStateFlow.first { it.mainColumnItems().size == 2 }
         arrivals.send(postArrived("c"))
         viewModel.uiStateFlow.first { it.mainColumnItems().size == 3 }
