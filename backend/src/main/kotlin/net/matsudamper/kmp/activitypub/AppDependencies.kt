@@ -5,6 +5,8 @@ import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.days
 import net.matsudamper.kmp.activitypub.federation.Federation
 import net.matsudamper.kmp.activitypub.imagestorage.ImageStorage
+import net.matsudamper.kmp.activitypub.imagestorage.ThumbnailRenderer
+import net.matsudamper.kmp.activitypub.imagestorage.resizer.S3ImageResizerThumbnailRenderer
 import net.matsudamper.kmp.activitypub.imagestorage.s3.S3ImageStorage
 import net.matsudamper.kmp.activitypub.imagestorage.s3.StsCredentialProvider
 import net.matsudamper.kmp.activitypub.logic.AccountService
@@ -113,6 +115,18 @@ class AppDependencies(
             )
         }
 
+    private val thumbnailRenderer: ThumbnailRenderer? =
+        env.s3?.let { s3 ->
+            s3.imageResizerEndpoint?.let { endpoint ->
+                S3ImageResizerThumbnailRenderer(
+                    endpoint = endpoint,
+                    bucket = s3.imageStorage.bucket,
+                    audience = s3.imageStorage.audience,
+                    tokenIssuer = checkNotNull(webIdentityTokenIssuer),
+                )
+            }
+        }
+
     /**
      * DOMAIN が無いと他のサーバーから見つけられないので作らない
      */
@@ -142,6 +156,7 @@ class AppDependencies(
                 noteCountRepository = repositories.noteCountRepository,
                 pollRepository = repositories.pollRepository,
                 imageStorage = imageStorage,
+                thumbnailRenderer = thumbnailRenderer,
                 instanceActorKeyRepository = repositories.instanceActorKeyRepository,
                 unknownObjectTypeRepository = repositories.unknownObjectTypeRepository,
                 deliveryTargetLimitService = deliveryTargetLimitService,

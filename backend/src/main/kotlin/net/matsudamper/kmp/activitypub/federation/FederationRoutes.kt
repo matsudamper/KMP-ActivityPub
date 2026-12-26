@@ -79,9 +79,11 @@ internal fun Route.federationRoutes(federation: Federation) {
     }
 
     remoteImageProxyRoutes(federation.remoteImageProxy)
+    remoteImageThumbnailRoutes(federation.remoteImageProxy)
     val noteImageFiles = federation.noteImageFiles
     if (noteImageFiles != null) {
         noteImageRoutes(noteImageFiles)
+        noteImageThumbnailRoutes(noteImageFiles)
     }
     val customEmojiFiles = federation.customEmojiFiles
     if (customEmojiFiles != null) {

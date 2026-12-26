@@ -7,6 +7,7 @@ import io.ktor.http.RangeUnits
 import io.ktor.http.contentRangeHeaderValue
 import io.ktor.http.parseRangesSpecifier
 import io.ktor.server.request.header
+import io.ktor.server.request.uri
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
@@ -14,6 +15,8 @@ import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import net.matsudamper.kmp.activitypub.imagestorage.ImagePath
 import net.matsudamper.kmp.activitypub.imagestorage.ImageStorage
+import net.matsudamper.kmp.activitypub.imagestorage.ThumbnailRenderer
+import net.matsudamper.kmp.activitypub.imagestorage.ThumbnailResult
 import net.matsudamper.kmp.activitypub.logic.NoteImageUrls
 import net.matsudamper.kmp.activitypub.repository.NoteRepository
 import net.matsudamper.kmp.activitypub.shared.NoteImagePublicId
@@ -26,6 +29,7 @@ import org.slf4j.LoggerFactory
 internal class NoteImageFiles(
     private val noteRepository: NoteRepository,
     private val imageStorage: ImageStorage,
+    private val thumbnailRenderer: ThumbnailRenderer?,
 ) {
     private val logger = LoggerFactory.getLogger(NoteImageFiles::class.java)
 
@@ -40,6 +44,22 @@ internal class NoteImageFiles(
 
             is ImageStorage.GetResult.Failure -> {
                 logger.error("投稿の画像を取れなかった: ${stored.image.path}", result.cause)
+                NoteImageFile.Unavailable
+            }
+        }
+    }
+
+    suspend fun findThumbnail(publicId: String): NoteImageFile = withOpenTelemetryContext {
+        val renderer = thumbnailRenderer ?: return@withOpenTelemetryContext NoteImageFile.NotFound
+        val stored = noteRepository.findImage(NoteImagePublicId(publicId)) ?: return@withOpenTelemetryContext NoteImageFile.NotFound
+        if (!stored.image.contentType.startsWith("image/")) return@withOpenTelemetryContext NoteImageFile.NotFound
+        when (val result = renderer.renderStoredImage(ownerAccountId = stored.ownerAccountId, path = ImagePath(stored.image.path))) {
+            is ThumbnailResult.Success -> NoteImageFile.Found(bytes = result.webpBytes, contentType = "image/webp")
+
+            ThumbnailResult.SourceNotFound -> NoteImageFile.NotFound
+
+            is ThumbnailResult.Failure -> {
+                logger.error("投稿の画像のサムネイルを作れなかった: ${stored.image.path}", result.cause)
                 NoteImageFile.Unavailable
             }
         }
@@ -79,6 +99,33 @@ internal fun Route.noteImageRoutes(files: NoteImageFiles) {
             NoteImageFile.Unavailable -> {
                 call.response.header(HttpHeaders.CacheControl, "no-store")
                 call.respondBytes(bytes = byteArrayOf(), status = HttpStatusCode.ServiceUnavailable)
+            }
+        }
+    }
+}
+
+/**
+ * 縮小は重いので Cloudflare に edge でキャッシュさせる。キャッシュを避けて繰り返し縮小させられないよう、発行した形そのままの URL だけを受け付ける
+ */
+internal fun Route.noteImageThumbnailRoutes(files: NoteImageFiles) {
+    get("${NoteImageUrls.PATH_PREFIX}/{publicId}${NoteImageUrls.THUMBNAIL_PATH_SUFFIX}") {
+        call.response.header(CONTENT_TYPE_OPTIONS_HEADER, "nosniff")
+        val publicId = NoteImagePublicId(call.parameters["publicId"].orEmpty())
+        val file = if (call.request.uri == NoteImageUrls.thumbnailPath(publicId)) files.findThumbnail(publicId.value) else NoteImageFile.NotFound
+        when (file) {
+            is NoteImageFile.Found -> {
+                call.response.header(HttpHeaders.CacheControl, "public, max-age=31536000, immutable")
+                call.respondBytes(bytes = file.bytes, contentType = ContentType.parse(file.contentType), status = HttpStatusCode.OK)
+            }
+
+            NoteImageFile.NotFound -> {
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                call.respondBytes(bytes = byteArrayOf(), status = HttpStatusCode.NotFound)
+            }
+
+            NoteImageFile.Unavailable -> {
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                call.respondBytes(bytes = byteArrayOf(), status = HttpStatusCode.BadGateway)
             }
         }
     }

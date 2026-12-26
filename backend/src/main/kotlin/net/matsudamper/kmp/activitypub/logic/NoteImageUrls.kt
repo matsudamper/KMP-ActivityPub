@@ -8,10 +8,20 @@ import net.matsudamper.kmp.activitypub.shared.NoteImagePublicId
  */
 class NoteImageUrls(
     private val domain: String,
+    private val thumbnailAvailable: Boolean,
 ) {
     fun url(publicId: NoteImagePublicId): String = "https://$domain$PATH_PREFIX/${publicId.value}"
 
+    /**
+     * 画面で小さく出すための URL。サムネイルを作れなければ元の画像の URL
+     */
+    fun thumbnailUrl(publicId: NoteImagePublicId): String =
+        if (thumbnailAvailable) "https://$domain${thumbnailPath(publicId)}" else url(publicId)
+
     companion object {
         const val PATH_PREFIX: String = "/media"
+        const val THUMBNAIL_PATH_SUFFIX: String = "/thumbnail"
+
+        fun thumbnailPath(publicId: NoteImagePublicId): String = "$PATH_PREFIX/${publicId.value}$THUMBNAIL_PATH_SUFFIX"
     }
 }
