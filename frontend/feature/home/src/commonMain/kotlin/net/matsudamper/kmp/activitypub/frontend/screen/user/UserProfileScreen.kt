@@ -165,11 +165,13 @@ internal fun UserProfileContent(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
-                if (uiState.openOriginalMenuItemVisible) {
+                if (uiState.sensitiveImagesVisibilityButtonVisible) {
                     SensitiveImagesVisibilityButton(
                         sensitiveImagesBlurred = uiState.sensitiveImagesBlurred,
                         onClick = uiState.listener::onClickSensitiveImagesVisibility,
                     )
+                }
+                if (uiState.openOriginalMenuItemVisible) {
                     TopBarMenu(
                         blockMenuItemsVisible = uiState.blockMenuItemsVisible,
                         listener = uiState.listener,

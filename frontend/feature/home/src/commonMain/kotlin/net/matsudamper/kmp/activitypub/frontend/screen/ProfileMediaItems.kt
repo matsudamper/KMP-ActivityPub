@@ -8,7 +8,7 @@ import net.matsudamper.kmp.activitypub.frontend.ui.ProfileMediaUiState
  */
 internal fun createProfileMedia(
     posts: List<UserProfileResult.Post>,
-    sensitiveImagesBlurred: Boolean,
+    sensitiveImageBlur: SensitiveImageBlur,
     onOpenPost: (postId: String) -> Unit,
 ): List<ProfileMediaUiState> {
     return posts.flatMap { post ->
@@ -21,7 +21,7 @@ internal fun createProfileMedia(
             ProfileMediaUiState(
                 url = image.thumbnailUrl,
                 description = image.description,
-                blurred = post.body.sensitive && sensitiveImagesBlurred,
+                blurred = post.body.sensitive && sensitiveImageBlur.isBlurred(image.url),
                 listener = listener,
             )
         }

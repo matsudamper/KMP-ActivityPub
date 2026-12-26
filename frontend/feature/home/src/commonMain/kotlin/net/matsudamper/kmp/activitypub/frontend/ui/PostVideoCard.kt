@@ -37,6 +37,7 @@ internal fun PostVideoCard(
     Surface(
         modifier = modifier.width(LinkPreviewCardWidth),
         onClick = { playingVideoUrl = video.url },
+        enabled = video.playButtonVisible,
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -53,17 +54,21 @@ internal fun PostVideoCard(
             if (video.firstFrameVisible) {
                 VideoFirstFrame(videoUrl = video.url, modifier = Modifier.matchParentSize())
             }
-            Surface(
-                modifier = Modifier.align(Alignment.Center).size(48.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            ) {
-                Icon(
-                    imageVector = AppIcons.PlayArrow,
-                    contentDescription = "再生する",
-                    modifier = Modifier.padding(8.dp),
-                )
+            if (video.playButtonVisible) {
+                Surface(
+                    modifier = Modifier.align(Alignment.Center).size(48.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                ) {
+                    Icon(
+                        imageVector = AppIcons.PlayArrow,
+                        contentDescription = "再生する",
+                        modifier = Modifier.padding(8.dp),
+                    )
+                }
+            } else {
+                SensitiveLabel(modifier = Modifier.align(Alignment.Center))
             }
             val description = video.description
             if (description != null) {

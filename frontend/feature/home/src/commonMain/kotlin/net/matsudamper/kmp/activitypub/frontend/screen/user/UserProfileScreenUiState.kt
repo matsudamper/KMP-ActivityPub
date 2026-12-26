@@ -32,6 +32,7 @@ data class UserProfileScreenUiState(
     /**
      * 閲覧注意の画像を隠している間は true。ボタンのアイコンと説明が変わる
      */
+    val sensitiveImagesVisibilityButtonVisible: Boolean,
     val sensitiveImagesBlurred: Boolean,
     /**
      * サーバーとアカウントのブロック。このサーバーのユーザーには出さない

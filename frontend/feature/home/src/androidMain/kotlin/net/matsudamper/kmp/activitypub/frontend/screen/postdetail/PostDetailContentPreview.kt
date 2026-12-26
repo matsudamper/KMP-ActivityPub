@@ -35,7 +35,7 @@ private fun PostDetailContentPreview() = PostDetailLoadedPreview(deleteNoteDialo
 @Composable
 private fun PostDetailContentNotLoggedInPreview() {
     val loadedUiState = createLoadedUiState(
-        images = listOf(previewImage(index = 1), previewImage(index = 2)),
+        images = List(2) { index -> previewImage(index = index + 1).copy(blurred = true, clickEnabled = false) },
         deleteNoteDialog = null,
         replyTargetLoader = null,
         quote = null,
@@ -46,11 +46,15 @@ private fun PostDetailContentNotLoggedInPreview() {
     MaterialTheme {
         PostDetailContent(
             uiState = loadedUiState.copy(
+                sensitiveImagesVisibilityButtonVisible = false,
                 content = loadedContent.copy(
                     post = loadedContent.post.copy(
                         favouriteButton = null,
                         boostButton = null,
                         reactionButton = null,
+                        videos = listOf(
+                            PostItemUiState.Video(url = "https://example.com/movie.mp4", description = null, firstFrameVisible = false, playButtonVisible = false),
+                        ),
                         stamps = loadedContent.post.stamps.map { it.copy(listener = null) },
                     ),
                 ),
@@ -352,6 +356,8 @@ private fun createLoadedUiState(
         deleteNoteDialog = deleteNoteDialog,
         reactionPickerDialog = null,
         reactionConfirmDialog = null,
+        sensitiveImagesVisibilityButtonVisible = true,
+        sensitiveImagesBlurred = true,
         listener = AndroidPreviewPostDetailListener,
     )
 }
@@ -406,6 +412,7 @@ private fun previewImage(index: Int) = PostItemUiState.Image(
     url = "https://example.social/image$index.png",
     description = null,
     blurToggleButtonVisible = false,
+    clickEnabled = true,
     blurred = false,
     listener = AndroidPreviewImageListener,
 )
@@ -420,6 +427,8 @@ private fun PostDetailContentNotFoundPreview() {
                 deleteNoteDialog = null,
                 reactionPickerDialog = null,
                 reactionConfirmDialog = null,
+                sensitiveImagesVisibilityButtonVisible = false,
+                sensitiveImagesBlurred = true,
                 listener = AndroidPreviewPostDetailListener,
             ),
             snackbarHostState = SnackbarHostState(),
@@ -432,6 +441,8 @@ private object AndroidPreviewPostDetailListener : PostDetailScreenUiState.Listen
     override fun onClickRetry() = Unit
 
     override fun onClickClose() = Unit
+
+    override fun onClickSensitiveImagesVisibility() = Unit
 }
 
 private object AndroidPreviewReplyTargetLoadingListener : PostDetailScreenUiState.ReplyTargetLoader.Loading.Listener {

@@ -15,10 +15,11 @@ import net.matsudamper.kmp.activitypub.frontend.logic.UpdateOperationResponseRes
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserApi
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserPostRevisionsResult
 import net.matsudamper.kmp.activitypub.frontend.logic.user.toUserPostRevisionsResult
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlur
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlurStore
 import net.matsudamper.kmp.activitypub.frontend.screen.createFullPostedAtText
 import net.matsudamper.kmp.activitypub.frontend.screen.createPostBodyText
 import net.matsudamper.kmp.activitypub.frontend.screen.createPostImage
-import net.matsudamper.kmp.activitypub.frontend.screen.withBlurToggled
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 
@@ -26,6 +27,7 @@ import org.koin.core.annotation.KoinViewModel
 internal class PostRevisionsScreenViewModel(
     @InjectedParam private val postId: String,
     userApi: UserApi,
+    private val sensitiveImageBlurStore: SensitiveImageBlurStore,
 ) : ViewModel() {
     private val events = EventSender<Event>()
     internal val eventHandler = events.asHandler()
@@ -33,7 +35,7 @@ internal class PostRevisionsScreenViewModel(
         MutableStateFlow(
             ViewModelState(
                 list = ListState.Loading,
-                blurToggledImageUrls = setOf(),
+                sensitiveImageBlur = sensitiveImageBlurStore.stateFlow.value,
             ),
         )
     private var loadJob: Job? = null
@@ -72,6 +74,11 @@ internal class PostRevisionsScreenViewModel(
         }.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            sensitiveImageBlurStore.stateFlow.collect { blur ->
+                viewModelStateFlow.update { it.copy(sensitiveImageBlur = blur) }
+            }
+        }
         viewModelScope.launch {
             paging.watch().collect { data -> applyResult(data.toUserPostRevisionsResult()) }
         }
@@ -131,12 +138,6 @@ internal class PostRevisionsScreenViewModel(
         viewModelStateFlow.update { it.copy(list = transform(it.list)) }
     }
 
-    private fun toggleImageBlur(imageUrls: List<String>, toggled: Boolean) {
-        viewModelStateFlow.update {
-            it.copy(blurToggledImageUrls = it.blurToggledImageUrls.withBlurToggled(imageUrls, toggled))
-        }
-    }
-
     private fun createUiState(viewModelState: ViewModelState): PostRevisionsScreenUiState {
         return PostRevisionsScreenUiState(
             content = when (val list = viewModelState.list) {
@@ -146,7 +147,7 @@ internal class PostRevisionsScreenViewModel(
 
                 is ListState.Loaded -> PostRevisionsScreenUiState.Content.Loaded(
                     revisions = list.revisions.mapIndexed { index, revision ->
-                        createRevision(revision = revision, current = index == 0, blurToggledImageUrls = viewModelState.blurToggledImageUrls)
+                        createRevision(revision = revision, current = index == 0, sensitiveImageBlur = viewModelState.sensitiveImageBlur)
                     },
                     footer = createFooter(list),
                 )
@@ -170,7 +171,7 @@ internal class PostRevisionsScreenViewModel(
     private fun createRevision(
         revision: UserPostRevisionsResult.Revision,
         current: Boolean,
-        blurToggledImageUrls: Set<String>,
+        sensitiveImageBlur: SensitiveImageBlur,
     ): PostRevisionsScreenUiState.Revision {
         val imageUrls = revision.images.map { it.url }
         return PostRevisionsScreenUiState.Revision(
@@ -188,10 +189,9 @@ internal class PostRevisionsScreenViewModel(
                 createPostImage(
                     image = image,
                     sensitive = revision.sensitive,
-                    sensitiveImagesBlurred = true,
-                    blurToggled = image.url in blurToggledImageUrls,
+                    sensitiveImageBlur = sensitiveImageBlur,
                     onOpen = { viewModelScope.launch { events.send { it.navigateToImage(imageUrls, index) } } },
-                    onToggleBlur = { toggleImageBlur(imageUrls, image.url !in blurToggledImageUrls) },
+                    onToggleBlur = { toggled -> sensitiveImageBlurStore.setToggled(imageUrls, toggled) },
                 )
             },
         )
@@ -240,7 +240,7 @@ internal class PostRevisionsScreenViewModel(
 
     private data class ViewModelState(
         val list: ListState,
-        val blurToggledImageUrls: Set<String>,
+        val sensitiveImageBlur: SensitiveImageBlur,
     )
 
     private sealed interface ListState {

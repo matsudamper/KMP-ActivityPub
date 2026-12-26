@@ -18,6 +18,8 @@ import net.matsudamper.kmp.activitypub.frontend.logic.user.UserPostNotePoll
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserPostNoteResult
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserUploadNoteImageResult
 import net.matsudamper.kmp.activitypub.frontend.screen.QuoteLoad
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlur
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlurStore
 import net.matsudamper.kmp.activitypub.frontend.screen.createQuote
 import net.matsudamper.kmp.activitypub.frontend.screen.reaction.PickedReaction
 import net.matsudamper.kmp.activitypub.frontend.screen.reaction.ReactionPickerDialogUiState
@@ -37,6 +39,7 @@ internal class PostScreenViewModel(
     private val postNoteSubmitter: PostNoteSubmitter,
     private val api: UserApi,
     private val savedStateHandle: SavedStateHandle,
+    private val sensitiveImageBlurStore: SensitiveImageBlurStore,
 ) : ViewModel() {
     private val events = EventSender<Event>()
     internal val eventHandler = events.asHandler()
@@ -62,6 +65,7 @@ internal class PostScreenViewModel(
                     Editing(noteId = noteId, originalBody = savedStateHandle.get<String>(EDITING_ORIGINAL_BODY_KEY))
                 },
                 discardConfirmation = null,
+                sensitiveImageBlur = sensitiveImageBlurStore.stateFlow.value,
             ),
         )
     private var replyTargetJob: Job? = null
@@ -242,6 +246,11 @@ internal class PostScreenViewModel(
         }.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            sensitiveImageBlurStore.stateFlow.collect { blur ->
+                viewModelStateFlow.update { it.copy(sensitiveImageBlur = blur) }
+            }
+        }
         if (target is PostScreenTarget.Quote) {
             viewModelScope.launch {
                 val quote = when (val result = api.postDetail(target.postId)) {
@@ -706,11 +715,10 @@ internal class PostScreenViewModel(
                 )
             },
             quote = viewModelState.quote?.let { load ->
-                // 書いている途中の本文を残すため、引用先の中身へは移らない
+                // 書いている途中の本文を残すため、引用先の中身へは移らず、ぼかしも切り替えない
                 createQuote(
                     load = load,
-                    sensitiveImagesBlurred = true,
-                    blurToggledImageUrls = setOf(),
+                    sensitiveImageBlur = viewModelState.sensitiveImageBlur.copy(toggleable = false),
                     onOpenPostDetail = null,
                     onOpenUrl = {},
                     onOpenProfile = {},
@@ -720,11 +728,10 @@ internal class PostScreenViewModel(
             },
             replyTarget = viewModelState.replyTarget?.let { replyTarget ->
                 PostScreenUiState.ReplyTarget(
-                    // 書いている途中の本文を残すため、返信先の中身へは移らない
+                    // 書いている途中の本文を残すため、返信先の中身へは移らず、ぼかしも切り替えない
                     post = createQuote(
                         load = replyTarget.load,
-                        sensitiveImagesBlurred = true,
-                        blurToggledImageUrls = setOf(),
+                        sensitiveImageBlur = viewModelState.sensitiveImageBlur.copy(toggleable = false),
                         onOpenPostDetail = null,
                         onOpenUrl = {},
                         onOpenProfile = {},
@@ -822,6 +829,7 @@ internal class PostScreenViewModel(
     private fun ViewModelState.imageAddable(): Boolean = editing == null && submitting.not() && loadingImage.not() && poll == null && images.size < MAX_IMAGES
 
     private data class ViewModelState(
+        val sensitiveImageBlur: SensitiveImageBlur,
         val body: String,
         val sensitive: Boolean,
         /**
