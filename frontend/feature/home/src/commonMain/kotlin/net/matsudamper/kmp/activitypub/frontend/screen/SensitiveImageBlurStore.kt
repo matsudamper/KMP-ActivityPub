@@ -6,9 +6,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.koin.core.annotation.Singleton
 
-/**
- * 閲覧注意の画像の開け閉めを、すべての画面で共有する
- */
 @Singleton
 internal class SensitiveImageBlurStore {
     private val mutableStateFlow = MutableStateFlow(SensitiveImageBlur.Initial)
@@ -33,7 +30,6 @@ internal class SensitiveImageBlurStore {
 
 /**
  * @param toggledImageUrls 一括の表示・非表示から、個別に開け閉めして逆にしている画像。一括で切り替えたら捨てて揃える
- * @param toggleable 見ている人が開け閉めできるか
  */
 internal data class SensitiveImageBlur(
     val blurredByDefault: Boolean,
