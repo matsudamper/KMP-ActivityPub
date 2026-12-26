@@ -11,7 +11,7 @@ import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import net.matsudamper.kmp.activitypub.repository.TimelinePosition
 import net.matsudamper.kmp.activitypub.repository.TimelineRecipient
@@ -42,7 +42,7 @@ class TimelineFanoutWorkerTest {
     }
 
     @Test
-    fun distributedPostIsStreamedOnlyToRecipients() = runBlocking {
+    fun distributedPostIsStreamedOnlyToRecipients() = runTest {
         val recipient = AccountId(1)
         val other = AccountId(2)
         val position = TimelinePosition(1, "r1")
