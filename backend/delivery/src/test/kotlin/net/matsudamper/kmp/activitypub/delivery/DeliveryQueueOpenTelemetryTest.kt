@@ -11,9 +11,11 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.trace.StatusCode
@@ -41,9 +43,9 @@ import net.matsudamper.kotpub.delivery.DeliveryResult
 
 class DeliveryQueueOpenTelemetryTest {
     @Test
-    fun deliveredRowOwnsSenderHttpAndDatabaseSpans() = runBlocking {
+    fun deliveredRowOwnsSenderHttpAndDatabaseSpans() = runTest {
         withTelemetry { telemetry, exporter ->
-            val fixture = Fixture(telemetry)
+            val fixture = Fixture(telemetry, StandardTestDispatcher(testScheduler))
             fixture.queue.rows = listOf(ROW)
             fixture.worker.deliverDue()
             val spans = exporter.finishedSpanItems
@@ -66,19 +68,19 @@ class DeliveryQueueOpenTelemetryTest {
     }
 
     @Test
-    fun emptyClaimsExportNeitherPollingSqlNorRootSpansEvenWithAlwaysOnSampler() = runBlocking {
+    fun emptyClaimsExportNeitherPollingSqlNorRootSpansEvenWithAlwaysOnSampler() = runTest {
         withTelemetry { telemetry, exporter ->
-            val fixture = Fixture(telemetry)
+            val fixture = Fixture(telemetry, StandardTestDispatcher(testScheduler))
             repeat(3) { assertFalse(fixture.worker.deliverDue()) }
             assertTrue(exporter.finishedSpanItems.isEmpty())
         }
     }
 
     @Test
-    fun retriesRejectionsAndMissingKeysStayWithinTheirDeliverySpan() = runBlocking {
+    fun retriesRejectionsAndMissingKeysStayWithinTheirDeliverySpan() = runTest {
         withTelemetry { telemetry, exporter ->
             listOf("retry", "reject", "missing", "exception").forEach { scenario ->
-                val fixture = Fixture(telemetry)
+                val fixture = Fixture(telemetry, StandardTestDispatcher(testScheduler))
                 fixture.queue.rows = listOf(ROW)
                 fixture.missingSender = scenario == "missing"
                 fixture.sendFailure = scenario == "exception"
@@ -103,9 +105,9 @@ class DeliveryQueueOpenTelemetryTest {
     }
 
     @Test
-    fun startupAndFailureRecoveryHaveTheirOwnRootAndDatabaseChild() = runBlocking {
+    fun startupAndFailureRecoveryHaveTheirOwnRootAndDatabaseChild() = runTest {
         withTelemetry { telemetry, exporter ->
-            val fixture = Fixture(telemetry)
+            val fixture = Fixture(telemetry, StandardTestDispatcher(testScheduler))
             fixture.queue.failNextClaim = true
             val running = launch { fixture.worker.run() }
             try {
@@ -133,7 +135,7 @@ class DeliveryQueueOpenTelemetryTest {
         OpenTelemetrySdk.builder().setTracerProvider(provider).build().use { telemetry -> block(telemetry, exporter) }
     }
 
-    private class Fixture(telemetry: OpenTelemetry) {
+    private class Fixture(telemetry: OpenTelemetry, ioDispatcher: CoroutineDispatcher) {
         private val tracer = telemetry.getTracer("fake-instrumentation")
         val queue = Queue(tracer)
         var result: DeliveryResult = DeliveryResult.Delivered
@@ -155,6 +157,7 @@ class DeliveryQueueOpenTelemetryTest {
             },
             DeliveryRetryPolicy(30.seconds, 24.hours, 7.days),
             Clock.fixed(NOW, ZoneOffset.UTC),
+            ioDispatcher,
             telemetry,
         )
     }

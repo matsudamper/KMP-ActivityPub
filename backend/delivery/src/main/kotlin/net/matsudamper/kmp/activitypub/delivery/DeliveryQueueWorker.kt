@@ -5,6 +5,7 @@ import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +44,7 @@ class DeliveryQueueWorker(
     private val delivery: ActivityDelivery,
     private val retryPolicy: DeliveryRetryPolicy,
     private val clock: Clock,
+    private val ioDispatcher: CoroutineDispatcher,
     openTelemetry: OpenTelemetry = OpenTelemetryInitializer.get(),
 ) {
     private val tracer = openTelemetry.getTracer("activitypub-delivery")
@@ -125,7 +127,7 @@ class DeliveryQueueWorker(
                 logger.warn("配信を処理できなかった: ${row.username} → ${row.inbox}", e)
                 span.recordException(e)
                 try {
-                    withOpenTelemetryContext { recordFailure(row, reason = e.toString(), retryable = true) }
+                    withOpenTelemetryContext(ioDispatcher) { recordFailure(row, reason = e.toString(), retryable = true) }
                 } catch (recordingFailure: Exception) {
                     if (recordingFailure is CancellationException) throw recordingFailure
                     logger.warn("配信の失敗を記録できなかったので、次の起動まで送り直さない: ${row.username} → ${row.inbox}", recordingFailure)
@@ -138,7 +140,7 @@ class DeliveryQueueWorker(
         val startedAt = clock.instant()
         val claimed = try {
             withoutPollingSpans {
-                withOpenTelemetryContext { queue.claim(now = startedAt, limit = BATCH_SIZE, excludedInboxHosts = inboxHostLanes.activeHosts) }
+                withOpenTelemetryContext(ioDispatcher) { queue.claim(now = startedAt, limit = BATCH_SIZE, excludedInboxHosts = inboxHostLanes.activeHosts) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -171,7 +173,7 @@ class DeliveryQueueWorker(
         while (true) {
             try {
                 val count = inOpenTelemetrySuspendSpan(tracer, "DeliveryQueue.recoverDelivering", true) { span ->
-                    val recovered = withOpenTelemetryContext { queue.recoverDelivering(now = clock.instant()) }
+                    val recovered = withOpenTelemetryContext(ioDispatcher) { queue.recoverDelivering(now = clock.instant()) }
                     span.setAttribute(DeliverySpan.RECOVERED_COUNT, recovered.toLong())
                     span.setAttribute(DeliverySpan.OUTCOME, "recovered")
                     recovered
@@ -188,17 +190,17 @@ class DeliveryQueueWorker(
     }
 
     private suspend fun deliverOne(row: ClaimedDelivery) {
-        val sender = withOpenTelemetryContext { senders.find(row.username) }
+        val sender = withOpenTelemetryContext(ioDispatcher) { senders.find(row.username) }
         if (sender == null) {
             logger.warn("配信の送り主の鍵が無いので諦める: ${row.username} → ${row.inbox}")
             DeliverySpan.failed("送り主の鍵が無い")
             DeliverySpan.outcome("gave_up.no_account")
-            withOpenTelemetryContext { queue.giveUp(row.id, error = "送り主の鍵が無い", failedAt = clock.instant()) }
+            withOpenTelemetryContext(ioDispatcher) { queue.giveUp(row.id, error = "送り主の鍵が無い", failedAt = clock.instant()) }
             return
         }
 
         val result = delivery.deliver(inbox = row.inbox, sender = sender, body = row.body.encodeToByteArray())
-        withOpenTelemetryContext {
+        withOpenTelemetryContext(ioDispatcher) {
             when (result) {
                 DeliveryResult.Delivered -> {
                     queue.markDelivered(row.id, deliveredAt = clock.instant())
