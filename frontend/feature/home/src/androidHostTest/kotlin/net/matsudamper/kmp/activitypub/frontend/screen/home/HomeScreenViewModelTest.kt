@@ -622,9 +622,13 @@ class HomeScreenViewModelTest {
     }
 
     private fun withViewModel(block: suspend TestScope.(HomeScreenViewModel, QueueEngine) -> Unit) = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
         val engine = QueueEngine()
-        val apolloClient = GraphQlClient.builder("https://example.com/graphql", ArrivalTransport()).httpEngine(engine).build()
+        val apolloClient = GraphQlClient.builder("https://example.com/graphql", ArrivalTransport())
+            .httpEngine(engine)
+            .dispatcher(testDispatcher)
+            .build()
         val source = object : GraphQlClientSource {
             override val client = MutableStateFlow<ApolloClient?>(apolloClient)
             override suspend fun awaitLoadedClient(): ApolloClient? = client.value
@@ -770,7 +774,6 @@ class HomeScreenViewModelTest {
             if (body.contains("\"operationName\":\"FollowingGroups\"")) {
                 return HttpResponse.Builder(200).body(Buffer().writeUtf8(followingGroupsResponse)).build()
             }
-            // メインとグループは別のスレッドから同時に届くので、取りこぼさないよう不可分に足す
             started.update { it + 1 }
             val queue = when {
                 body.contains("\"operationName\":\"Notifications\"") -> notificationResponses
