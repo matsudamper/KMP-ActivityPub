@@ -4,7 +4,8 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import net.matsudamper.kmp.activitypub.FakeRepositories
 import net.matsudamper.kmp.activitypub.repository.LikedNotePosition
 import net.matsudamper.kmp.activitypub.repository.LikedTimelinePost
@@ -32,6 +33,7 @@ class ProfileLikesServiceTest {
 
         override suspend fun fetch(objectUri: String): RemoteNoteFetchResult = RemoteNoteFetchResult.NotFound
     }
+    private val testDispatcher = StandardTestDispatcher()
     private val service = ProfileLikesService(
         accounts = repositories.accountRepository,
         remoteActors = repositories.remoteActorRepository,
@@ -40,15 +42,16 @@ class ProfileLikesServiceTest {
         remoteLikes = { _, _, _ -> remoteLiked },
         unsavedNotes = unsavedNotes,
         localDomain = "local.example",
+        remoteFetchDispatcher = testDispatcher,
     )
 
     @Test
-    fun likesOfAccountThatDoesNotPublishThemAreHiddenFromOthers() = runBlocking {
+    fun likesOfAccountThatDoesNotPublishThemAreHiddenFromOthers() = runTest(testDispatcher) {
         assertEquals(ProfileLikesResult.Hidden, service.firstPage("bob", viewer = alice))
     }
 
     @Test
-    fun ownerSeesOwnLikesEvenWhenNotPublished() = runBlocking {
+    fun ownerSeesOwnLikesEvenWhenNotPublished() = runTest(testDispatcher) {
         repositories.timelineRepository.likedPosts.add(liked("https://remote.example/notes/1", "r1"))
 
         val page = assertIs<ProfileLikesResult.Found>(service.firstPage("bob", viewer = bob)).page
@@ -57,7 +60,7 @@ class ProfileLikesServiceTest {
     }
 
     @Test
-    fun publishedLikesAreShownToOthersButNotToLoggedOutViewers() = runBlocking {
+    fun publishedLikesAreShownToOthersButNotToLoggedOutViewers() = runTest(testDispatcher) {
         repositories.accountRepository.likesPublicUsernames.add("bob")
         repositories.timelineRepository.likedPosts.add(liked("https://remote.example/notes/1", "r1"))
 
@@ -66,14 +69,14 @@ class ProfileLikesServiceTest {
     }
 
     @Test
-    fun remoteUserWithoutLikedCollectionIsHidden() = runBlocking {
+    fun remoteUserWithoutLikedCollectionIsHidden() = runTest(testDispatcher) {
         saveRemoteActor()
 
         assertEquals(ProfileLikesResult.Hidden, service.firstPage("carol@remote.example", viewer = alice))
     }
 
     @Test
-    fun remoteLikesKeepTheOrderOfTheCollectionAndImportUnsavedNotes() = runBlocking {
+    fun remoteLikesKeepTheOrderOfTheCollectionAndImportUnsavedNotes() = runTest(testDispatcher) {
         saveRemoteActor()
         repositories.timelineRepository.storedFetchedNotes["https://remote.example/notes/stored"] = remotePost("https://remote.example/notes/stored", "r1")
         remoteLiked = RemoteLikedObjects.Found(
@@ -95,7 +98,7 @@ class ProfileLikesServiceTest {
     }
 
     @Test
-    fun unreadableNextPageOfRemoteLikesIsReported() = runBlocking {
+    fun unreadableNextPageOfRemoteLikesIsReported() = runTest(testDispatcher) {
         remoteLiked = RemoteLikedObjects.Unavailable
         val cursor = ProfileLikeCursor.Remote(actorUri = actorUri, liked = OutboxPosition(pageId = "https://remote.example/liked?page=2", itemOffset = 0))
 

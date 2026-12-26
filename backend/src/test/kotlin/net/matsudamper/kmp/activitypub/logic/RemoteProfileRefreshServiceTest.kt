@@ -9,11 +9,14 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import net.matsudamper.kmp.activitypub.FakeRemoteActorRepository
 import net.matsudamper.kmp.activitypub.repository.RemoteActorProfileRecord
 import net.matsudamper.kmp.activitypub.repository.RemoteActorRecord
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RemoteProfileRefreshServiceTest {
     private val remoteActors = FakeRemoteActorRepository()
     private val requested = mutableListOf<String>()
@@ -66,15 +69,15 @@ class RemoteProfileRefreshServiceTest {
     }
 
     @Test
-    fun startWhileRunningIsRejected() {
+    fun startWhileRunningIsRejected() = runTest {
         saveActors("https://a.example/users/1", "https://a.example/users/2")
         // 同じサーバーの 2 人目で待つので、1 回目が終わらないうちに 2 回目を始めることになる
-        val scope = CoroutineScope(Dispatchers.Default)
-        val service = createService(scope = scope, sameHostInterval = 60.seconds)
+        val service = createService(scope = backgroundScope, sameHostInterval = 60.seconds)
 
         assertEquals(StartRemoteProfileRefreshResult.Started, service.start())
+        runCurrent()
+        assertEquals(listOf("https://a.example/users/1"), requested)
         assertEquals(StartRemoteProfileRefreshResult.AlreadyRunning, service.start())
-        scope.cancel()
     }
 
     private fun saveActors(vararg actorUris: String) {

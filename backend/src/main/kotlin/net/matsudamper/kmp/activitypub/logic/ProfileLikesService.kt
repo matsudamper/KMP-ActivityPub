@@ -5,8 +5,8 @@ import java.util.Base64
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.joinAll
@@ -38,9 +38,10 @@ class ProfileLikesService(
     private val remoteLikes: RemoteLikedCollections?,
     private val unsavedNotes: UnsavedRemoteNotes?,
     private val localDomain: String,
+    remoteFetchDispatcher: CoroutineDispatcher,
 ) {
     private val logger = LoggerFactory.getLogger(ProfileLikesService::class.java)
-    private val remoteFetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val remoteFetchScope = CoroutineScope(SupervisorJob() + remoteFetchDispatcher)
 
     /**
      * 最初のページ。いいねを出せない相手なら [ProfileLikesResult.Hidden] で、プロフィールに「いいね」を出さない

@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import net.matsudamper.kmp.activitypub.FakeRepositories
 import net.matsudamper.kmp.activitypub.logic.BlockLists
@@ -417,7 +417,7 @@ class TimelineServiceTest {
     }
 
     @Test
-    fun deletedMembersAreStreamedOnlyToAccountsThatHaveThem() = runBlocking {
+    fun deletedMembersAreStreamedOnlyToAccountsThatHaveThem() = runTest {
         val recipient = AccountId(1)
         val other = AccountId(2)
         val repository = FakeTimelineRepository()
@@ -437,7 +437,7 @@ class TimelineServiceTest {
     }
 
     @Test
-    fun undoneBoostsAreStreamedApartFromDeletedPosts() = runBlocking {
+    fun undoneBoostsAreStreamedApartFromDeletedPosts() = runTest {
         val recipient = AccountId(1)
         val repository = FakeTimelineRepository()
         val recipientsRepository = object : TimelineRepository by repository {
@@ -476,7 +476,7 @@ class TimelineServiceTest {
     }
 
     @Test
-    fun updatedMembersAreStreamedAsTheRecipientsOwnRow() = runBlocking {
+    fun updatedMembersAreStreamedAsTheRecipientsOwnRow() = runTest {
         val recipient = AccountId(1)
         val repository = FakeTimelineRepository()
         repository.positions.add(TimelinePosition(1, "r1"))

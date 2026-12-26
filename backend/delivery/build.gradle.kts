@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":backend:telemetry"))
 
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.opentelemetry.sdk)
     testImplementation(libs.opentelemetry.sdk.testing)
 }

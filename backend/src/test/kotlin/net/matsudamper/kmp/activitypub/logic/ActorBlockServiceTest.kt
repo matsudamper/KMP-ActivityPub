@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.matsudamper.kmp.activitypub.FakeRepositories
 import net.matsudamper.kmp.activitypub.repository.BlockedActor
@@ -58,6 +59,7 @@ class ActorBlockServiceTest {
             following = following,
             remoteProfiles = remoteProfiles,
             localDomain = "local.example",
+            remoteFetchDispatcher = Dispatchers.Unconfined,
         ),
         following = following,
         delivery = delivery,

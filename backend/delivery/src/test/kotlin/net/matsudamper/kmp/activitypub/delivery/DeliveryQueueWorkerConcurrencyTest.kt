@@ -8,12 +8,18 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import io.opentelemetry.api.OpenTelemetry
 import net.matsudamper.kmp.activitypub.repository.ClaimedDelivery
@@ -32,9 +38,10 @@ import net.matsudamper.kotpub.crypto.RsaKeys
 import net.matsudamper.kotpub.delivery.ActivityDelivery
 import net.matsudamper.kotpub.delivery.DeliveryResult
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeliveryQueueWorkerConcurrencyTest {
     @Test
-    fun slowInboxHostDoesNotHoldBackOtherHosts() = runBlocking {
+    fun slowInboxHostDoesNotHoldBackOtherHosts() = runTest {
         val releaseSlow = CompletableDeferred<Unit>()
         val otherDelivered = CompletableDeferred<Unit>()
         val queue = Queue(
@@ -55,7 +62,7 @@ class DeliveryQueueWorkerConcurrencyTest {
     }
 
     @Test
-    fun sameInboxHostIsDeliveredOneAtATime() = runBlocking {
+    fun sameInboxHostIsDeliveredOneAtATime() = runTest {
         val inFlight = Collections.synchronizedList(mutableListOf<Int>())
         var current = 0
         val queue = Queue(List(5) { row(id = it.toLong(), inbox = "https://same.example/users/$it/inbox") })
@@ -72,7 +79,7 @@ class DeliveryQueueWorkerConcurrencyTest {
     }
 
     @Test
-    fun sameInboxHostIsDeliveredInClaimedOrder() = runBlocking {
+    fun sameInboxHostIsDeliveredInClaimedOrder() = runTest {
         val deliveredInboxes = Collections.synchronizedList(mutableListOf<String>())
         val queue = Queue(List(10) { row(id = it.toLong(), inbox = "https://same.example/users/$it/inbox") })
         val worker = worker(queue) { inbox ->
@@ -87,7 +94,7 @@ class DeliveryQueueWorkerConcurrencyTest {
     }
 
     @Test
-    fun hostWithUnfinishedDeliveryIsNotClaimedAgain() = runBlocking {
+    fun hostWithUnfinishedDeliveryIsNotClaimedAgain() = runTest {
         val releaseSlow = CompletableDeferred<Unit>()
         val otherDelivered = CompletableDeferred<Unit>()
         val queue = Queue(
@@ -111,7 +118,7 @@ class DeliveryQueueWorkerConcurrencyTest {
     }
 
     @Test
-    fun doesNotClaimMoreWhileTooManyHostsAreStillSending() = runBlocking {
+    fun doesNotClaimMoreWhileTooManyHostsAreStillSending() = runTest {
         val releaseSlow = CompletableDeferred<Unit>()
         val lateDelivered = CompletableDeferred<Unit>()
         // 1 回の取り出しが少なくても、送り終えていないホストが上限に達していれば取り出さない
@@ -122,10 +129,11 @@ class DeliveryQueueWorkerConcurrencyTest {
 
         val running = launch { worker.run() }
         try {
-            withTimeout(5000) { while (queue.remaining() > 0) delay(10) }
+            runCurrent()
+            assertEquals(0, queue.remaining())
             queue.add(row(id = 100, inbox = "https://late.example/inbox"))
             worker.wakeUp()
-            delay(200)
+            advanceTimeBy(1.minutes)
             assertEquals(1, queue.remaining())
 
             releaseSlow.complete(Unit)
@@ -136,7 +144,7 @@ class DeliveryQueueWorkerConcurrencyTest {
         }
     }
 
-    private fun worker(queue: Queue, onDeliver: suspend (String) -> Unit) = DeliveryQueueWorker(
+    private fun TestScope.worker(queue: Queue, onDeliver: suspend (String) -> Unit) = DeliveryQueueWorker(
         queue,
         DeliverySenders { SENDER },
         object : ActivityDelivery {
@@ -148,6 +156,7 @@ class DeliveryQueueWorkerConcurrencyTest {
         },
         DeliveryRetryPolicy(30.seconds, 24.hours, 7.days),
         Clock.fixed(NOW, ZoneOffset.UTC),
+        StandardTestDispatcher(testScheduler),
         OpenTelemetry.noop(),
     )
 
