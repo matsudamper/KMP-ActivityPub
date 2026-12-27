@@ -1,6 +1,5 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.security
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -9,7 +8,7 @@ import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 @Preview
 @Composable
 private fun SecurityContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         SecurityContent(uiState = previewSecurityUiState, snackbarHostState = SnackbarHostState())
     }
 }
@@ -17,7 +16,7 @@ private fun SecurityContentPreview() {
 @Preview
 @Composable
 private fun SecurityContentEmptyPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         SecurityContent(
             uiState = previewSecurityUiState.copy(
                 passkeyList = SecurityScreenUiState.PasskeyList.Empty,
@@ -30,7 +29,7 @@ private fun SecurityContentEmptyPreview() {
 @Preview
 @Composable
 private fun SecurityContentAddDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         SecurityContent(
             uiState = previewSecurityUiState.copy(
                 addDialog = SecurityScreenUiState.AddDialog(
@@ -48,7 +47,7 @@ private fun SecurityContentAddDialogPreview() {
 @Preview
 @Composable
 private fun SecurityContentDeleteDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         SecurityContent(
             uiState = previewSecurityUiState.copy(
                 deleteDialog = SecurityScreenUiState.DeleteDialog(passkeyName = "Pixel", deleteButtonEnabled = true),
@@ -61,7 +60,7 @@ private fun SecurityContentDeleteDialogPreview() {
 @Preview
 @Composable
 private fun SecurityContentUnavailablePreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         SecurityContent(
             uiState = previewSecurityUiState.copy(
                 addPasskeyButtonVisible = false,
@@ -75,7 +74,7 @@ private fun SecurityContentUnavailablePreview() {
 @Preview
 @Composable
 private fun SecurityContentPasswordDeleteDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         SecurityContent(
             uiState = previewSecurityUiState.copy(
                 passwordDeleteDialog = SecurityScreenUiState.PasswordDeleteDialog(deleteButtonEnabled = true),
@@ -88,7 +87,7 @@ private fun SecurityContentPasswordDeleteDialogPreview() {
 @Preview
 @Composable
 private fun SecurityContentNoPasswordPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         SecurityContent(
             uiState = previewSecurityUiState.copy(
                 password = SecurityScreenUiState.Password(

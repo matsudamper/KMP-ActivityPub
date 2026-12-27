@@ -1,6 +1,5 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.followlist
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -12,6 +11,7 @@ import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserCustomEmoji
 import net.matsudamper.kmp.activitypub.frontend.screen.createTextWithEmojis
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 import net.matsudamper.kmp.activitypub.frontend.ui.previewFollowMenu
 
 @Preview
@@ -97,7 +97,7 @@ private fun FollowListPreviewTheme(content: @Composable () -> Unit) {
         LocalInspectionMode provides true,
         LocalAsyncImagePreviewHandler provides AsyncImagePreviewHandler { ColorImage(0xFF26A69A.toInt()) },
     ) {
-        MaterialTheme(content = content)
+        AppTheme(darkTheme = false, content = content)
     }
 }
 

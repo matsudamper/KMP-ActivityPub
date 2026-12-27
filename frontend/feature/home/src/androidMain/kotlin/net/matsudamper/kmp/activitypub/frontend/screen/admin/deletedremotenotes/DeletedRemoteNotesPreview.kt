@@ -1,14 +1,14 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.admin.deletedremotenotes
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @Preview
 @Composable
 private fun DeletedRemoteNotesPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         DeletedRemoteNotesContent(
             uiState = previewUiState(purgeAllDialog = null),
             snackbarHostState = SnackbarHostState(),
@@ -19,7 +19,7 @@ private fun DeletedRemoteNotesPreview() {
 @Preview
 @Composable
 private fun DeletedRemoteNotesPurgeAllDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         DeletedRemoteNotesContent(
             uiState = previewUiState(
                 purgeAllDialog = DeletedRemoteNotesScreenUiState.PurgeAllDialog(
