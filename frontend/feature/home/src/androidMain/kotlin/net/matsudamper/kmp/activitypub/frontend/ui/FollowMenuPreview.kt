@@ -3,12 +3,12 @@ package net.matsudamper.kmp.activitypub.frontend.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 internal fun previewFollowMenu(destinationName: String?): FollowMenuUiState {
     return FollowMenuUiState(
@@ -29,7 +29,7 @@ internal fun previewFollowMenu(destinationName: String?): FollowMenuUiState {
 @Preview
 @Composable
 private fun FollowMenuPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FollowMenu(uiState = previewFollowMenu(destinationName = null))
             FollowMenu(uiState = previewFollowMenu(destinationName = "ニュース"))
@@ -43,7 +43,7 @@ private fun FollowMenuPreview() {
 @Preview
 @Composable
 private fun AddFollowingGroupDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         AddFollowingGroupDialog(
             uiState = AddFollowingGroupDialogUiState(inputEnabled = true, listener = AndroidPreviewAddFollowingGroupDialogListener),
         )

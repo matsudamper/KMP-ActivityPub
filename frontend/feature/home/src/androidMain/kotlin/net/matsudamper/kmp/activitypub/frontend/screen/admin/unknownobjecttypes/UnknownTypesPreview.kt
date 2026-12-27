@@ -1,14 +1,14 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.admin.unknownobjecttypes
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @Preview
 @Composable
 private fun UnknownTypesPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UnknownObjectTypesContent(
             uiState = UnknownObjectTypesScreenUiState(
                 content = UnknownObjectTypesScreenUiState.Content.Loaded(
@@ -41,7 +41,7 @@ private fun UnknownTypesPreview() {
 @Preview
 @Composable
 private fun UnknownTypesEmptyPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UnknownObjectTypesContent(
             uiState = UnknownObjectTypesScreenUiState(
                 content = UnknownObjectTypesScreenUiState.Content.Empty,

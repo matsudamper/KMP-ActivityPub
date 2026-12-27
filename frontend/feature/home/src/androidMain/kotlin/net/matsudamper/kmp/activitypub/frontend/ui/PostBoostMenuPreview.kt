@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 internal fun previewBoostButton(boosted: Boolean): PostItemUiState.BoostButton {
     return PostItemUiState.BoostButton(
@@ -25,7 +26,7 @@ internal fun previewBoostButton(boosted: Boolean): PostItemUiState.BoostButton {
 @Preview
 @Composable
 private fun PostBoostMenuPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(false, true).forEach { boosted ->
                 Surface(shape = MaterialTheme.shapes.extraSmall, tonalElevation = 3.dp, shadowElevation = 3.dp) {

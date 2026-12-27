@@ -1,15 +1,15 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.customemojis
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 import net.matsudamper.kmp.activitypub.frontend.ui.PickedImageFile
 
 @Preview
 @Composable
 private fun CustomEmojisContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         CustomEmojisContent(
             uiState = CustomEmojisScreenUiState(
                 shortcodeInput = "kotlin",
@@ -42,7 +42,7 @@ private fun CustomEmojisContentPreview() {
 @Preview
 @Composable
 private fun CustomEmojisContentEmptyPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         CustomEmojisContent(
             uiState = CustomEmojisScreenUiState(
                 shortcodeInput = "",

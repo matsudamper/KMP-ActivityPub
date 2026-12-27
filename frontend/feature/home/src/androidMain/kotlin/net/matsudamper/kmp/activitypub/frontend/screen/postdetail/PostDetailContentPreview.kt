@@ -3,11 +3,7 @@ package net.matsudamper.kmp.activitypub.frontend.screen.postdetail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -23,6 +19,7 @@ import net.matsudamper.kmp.activitypub.frontend.logic.user.UserPostMention
 import net.matsudamper.kmp.activitypub.frontend.screen.PostDetailDialogFrame
 import net.matsudamper.kmp.activitypub.frontend.screen.createPostBodyText
 import net.matsudamper.kmp.activitypub.frontend.screen.createTextWithEmojis
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 import net.matsudamper.kmp.activitypub.frontend.ui.DeleteNoteDialogUiState
 import net.matsudamper.kmp.activitypub.frontend.ui.PostItemUiState
 import net.matsudamper.kmp.activitypub.frontend.ui.previewBoostButton
@@ -43,7 +40,7 @@ private fun PostDetailContentNotLoggedInPreview() {
         replies = PostDetailScreenUiState.Replies.Loaded(listOf()),
     )
     val loadedContent = loadedUiState.content as PostDetailScreenUiState.Content.Loaded
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostDetailContent(
             uiState = loadedUiState.copy(
                 content = loadedContent.copy(
@@ -144,7 +141,7 @@ private fun PostDetailContentEditedPreview() {
         ),
     )
     val loaded = uiState.content as? PostDetailScreenUiState.Content.Loaded
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         if (loaded != null) {
             PostDetailContent(
                 uiState = uiState.copy(
@@ -159,7 +156,7 @@ private fun PostDetailContentEditedPreview() {
 
 @Composable
 private fun PostDetailQuotePreview(quote: PostItemUiState.Quote) {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostDetailContent(
             uiState = createLoadedUiState(
                 images = listOf(),
@@ -177,7 +174,7 @@ private fun PostDetailQuotePreview(quote: PostItemUiState.Quote) {
 
 @Composable
 private fun PostDetailRepliesPreview(replies: PostDetailScreenUiState.Replies) {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostDetailContent(
             uiState = createLoadedUiState(
                 images = listOf(),
@@ -206,7 +203,7 @@ private fun previewReplies(): List<PostDetailScreenUiState.Reply> = listOf(
 
 @Composable
 private fun PostDetailReplyTargetPreview(replyTargetLoader: PostDetailScreenUiState.ReplyTargetLoader) {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostDetailContent(
             uiState = createLoadedUiState(
                 images = listOf(),
@@ -264,7 +261,7 @@ private fun previewThreadPost(displayName: String, acct: String, content: String
 private fun PostDetailLoadedPreview(
     deleteNoteDialog: DeleteNoteDialogUiState?,
 ) {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostDetailContent(
             uiState = createLoadedUiState(
                 images = listOf(previewImage(index = 1), previewImage(index = 2)),
@@ -358,23 +355,23 @@ private fun createLoadedUiState(
 
 @Preview(widthDp = 1200, heightDp = 900)
 @Composable
-private fun PostDetailDialogPreview() = PostDetailDialogPreviewContent(imageCount = 6, colorScheme = lightColorScheme())
+private fun PostDetailDialogPreview() = PostDetailDialogPreviewContent(imageCount = 6, darkTheme = false)
 
 @Preview(widthDp = 1200, heightDp = 900)
 @Composable
-private fun PostDetailDialogNoImagePreview() = PostDetailDialogPreviewContent(imageCount = 0, colorScheme = lightColorScheme())
+private fun PostDetailDialogNoImagePreview() = PostDetailDialogPreviewContent(imageCount = 0, darkTheme = false)
 
 @Preview(widthDp = 1200, heightDp = 900)
 @Composable
-private fun PostDetailDialogDarkPreview() = PostDetailDialogPreviewContent(imageCount = 0, colorScheme = darkColorScheme())
+private fun PostDetailDialogDarkPreview() = PostDetailDialogPreviewContent(imageCount = 0, darkTheme = true)
 
 @OptIn(ExperimentalCoilApi::class)
 @Composable
 private fun PostDetailDialogPreviewContent(
     imageCount: Int,
-    colorScheme: ColorScheme,
+    darkTheme: Boolean,
 ) {
-    MaterialTheme(colorScheme = colorScheme) {
+    AppTheme(darkTheme = darkTheme) {
         CompositionLocalProvider(
             LocalInspectionMode provides true,
             LocalAsyncImagePreviewHandler provides AsyncImagePreviewHandler { ColorImage(0xFF5C6BC0.toInt()) },
@@ -413,7 +410,7 @@ private fun previewImage(index: Int) = PostItemUiState.Image(
 @Preview
 @Composable
 private fun PostDetailContentNotFoundPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostDetailContent(
             uiState = PostDetailScreenUiState(
                 content = PostDetailScreenUiState.Content.NotFound,

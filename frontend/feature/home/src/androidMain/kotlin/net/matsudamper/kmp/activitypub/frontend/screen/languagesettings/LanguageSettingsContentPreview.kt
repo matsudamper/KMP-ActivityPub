@@ -1,6 +1,5 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.languagesettings
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -9,7 +8,7 @@ import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 @Preview
 @Composable
 private fun LanguageSettingsContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         LanguageSettingsContent(uiState = previewLanguageSettingsUiState, snackbarHostState = SnackbarHostState())
     }
 }

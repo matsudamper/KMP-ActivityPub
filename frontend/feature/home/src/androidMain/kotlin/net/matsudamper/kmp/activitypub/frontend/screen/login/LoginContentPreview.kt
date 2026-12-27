@@ -1,14 +1,14 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.login
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @Preview
 @Composable
 private fun LoginContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         LoginContent(
             uiState = LoginScreenUiState(
                 username = "kotlin",
@@ -30,7 +30,7 @@ private fun LoginContentPreview() {
 @Preview
 @Composable
 private fun LoginContentServerSettingPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         LoginContent(
             uiState = previewLoginUiState,
             serverSettingUiState = ServerSettingUiState(
@@ -46,7 +46,7 @@ private fun LoginContentServerSettingPreview() {
 @Preview
 @Composable
 private fun LoginContentServerSettingDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         LoginContent(
             uiState = previewLoginUiState,
             serverSettingUiState = ServerSettingUiState(
@@ -62,7 +62,7 @@ private fun LoginContentServerSettingDialogPreview() {
 @Preview
 @Composable
 private fun LoginContentErrorPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         LoginContent(
             uiState = previewLoginUiState.copy(
                 error = "ユーザー名かパスワードが違います",
