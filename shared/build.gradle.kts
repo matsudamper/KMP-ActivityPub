@@ -12,7 +12,11 @@ kotlin {
 
     android {
         namespace = "net.matsudamper.kmp.activitypub.shared"
-        compileSdk = libs.versions.androidCompileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.androidCompileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.androidCompileSdkMinor.get().toInt()
+            }
+        }
         minSdk = 29
     }
 

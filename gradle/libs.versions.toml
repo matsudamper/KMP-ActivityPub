@@ -2,6 +2,7 @@
 kotlin = "2.4.21"
 androidGradlePlugin = "9.2.1"
 androidCompileSdk = "37"
+androidCompileSdkMinor = "2"
 compose = "1.12.2"
 androidxActivity = "1.13.0"
 androidxExifinterface = "1.4.2"
