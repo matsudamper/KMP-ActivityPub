@@ -19,7 +19,11 @@ val localProperties = Properties().also { properties ->
 
 android {
     namespace = "net.matsudamper.kmp.activitypub.android"
-    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.androidCompileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.androidCompileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "net.matsudamper.kmp.activitypub"
