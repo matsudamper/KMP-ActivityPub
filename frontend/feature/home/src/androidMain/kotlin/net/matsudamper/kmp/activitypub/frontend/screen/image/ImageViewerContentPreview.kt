@@ -2,7 +2,6 @@ package net.matsudamper.kmp.activitypub.frontend.screen.image
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -13,6 +12,7 @@ import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @OptIn(ExperimentalCoilApi::class)
 @Preview
@@ -24,7 +24,7 @@ private fun ImageViewerContentPreview() {
             ColorImage(color = 0xFF26A69A.toInt(), width = 400, height = 300)
         },
     ) {
-        MaterialTheme {
+        AppTheme(darkTheme = false) {
             Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
                 ImageViewerContent(
                     uiState = ImageViewerScreenUiState(

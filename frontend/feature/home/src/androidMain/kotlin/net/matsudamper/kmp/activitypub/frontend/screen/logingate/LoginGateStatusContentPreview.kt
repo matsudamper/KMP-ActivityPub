@@ -1,13 +1,13 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.logingate
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @Preview
 @Composable
 private fun LoginGateStatusContentLoadingPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         LoginGateStatusContent(
             uiState = LoginGateUiState(
                 content = LoginGateUiState.Content.Loading,
@@ -20,7 +20,7 @@ private fun LoginGateStatusContentLoadingPreview() {
 @Preview
 @Composable
 private fun LoginGateStatusContentErrorPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         LoginGateStatusContent(
             uiState = LoginGateUiState(
                 content = LoginGateUiState.Content.Error(message = "ネットワークエラー"),
@@ -33,7 +33,7 @@ private fun LoginGateStatusContentErrorPreview() {
 @Preview
 @Composable
 private fun LoginGateStatusContentErrorLoginPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         LoginGateStatusContent(
             uiState = LoginGateUiState(
                 content = LoginGateUiState.Content.Error(message = "ネットワークエラー"),

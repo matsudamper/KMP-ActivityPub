@@ -26,7 +26,7 @@ fun AppTheme(
     content: @Composable () -> Unit,
 ) {
     val fontFamily = rememberAppFontFamily()
-    val typography = remember(fontFamily) { Typography().withFontFamily(fontFamily).enlargedToMastodonScale() }
+    val typography = remember(fontFamily) { Typography().withFontFamily(fontFamily).enlargedToMastodonScale().withJapaneseLocale() }
     MaterialTheme(
         colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme(),
         typography = typography,

@@ -1,13 +1,13 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.reaction
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @Preview
 @Composable
 private fun ReactionPickerUnicodePreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ReactionPickerContent(
             uiState = ReactionPickerUiState(
                 searchQuery = "",
@@ -33,7 +33,7 @@ private fun ReactionPickerUnicodePreview() {
 @Preview
 @Composable
 private fun ReactionPickerSearchPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ReactionPickerContent(
             uiState = ReactionPickerUiState(
                 searchQuery = "ねこ",
@@ -59,7 +59,7 @@ private fun ReactionPickerSearchPreview() {
 @Preview
 @Composable
 private fun ReactionPickerCustomEmptyPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ReactionPickerContent(
             uiState = ReactionPickerUiState(
                 searchQuery = "",

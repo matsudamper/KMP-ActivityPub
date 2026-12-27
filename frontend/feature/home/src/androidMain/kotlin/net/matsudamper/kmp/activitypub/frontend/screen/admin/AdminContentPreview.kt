@@ -1,14 +1,14 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.admin
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @Preview
 @Composable
 private fun AdminContentRemoteProfileRefreshPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         AdminContent(
             uiState = AdminScreenUiState(
                 content = AdminScreenUiState.Content.Loaded(
@@ -28,7 +28,7 @@ private fun AdminContentRemoteProfileRefreshPreview() {
 @Preview
 @Composable
 private fun AdminContentDeniedPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         AdminContent(
             uiState = AdminScreenUiState(
                 content = AdminScreenUiState.Content.Message("サーバー管理画面に入る権限がない"),

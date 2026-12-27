@@ -3,7 +3,6 @@ package net.matsudamper.kmp.activitypub.frontend.screen.post
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,6 +18,7 @@ import coil3.request.ImageRequest
 import net.matsudamper.kmp.activitypub.frontend.screen.PostDialogFrame
 import net.matsudamper.kmp.activitypub.frontend.screen.createPostBodyText
 import net.matsudamper.kmp.activitypub.frontend.screen.createTextWithEmojis
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 import net.matsudamper.kmp.activitypub.frontend.ui.PickedImageFile
 import net.matsudamper.kmp.activitypub.frontend.ui.PostItemUiState
 
@@ -305,7 +305,7 @@ private fun PostPreviewTheme(content: @Composable () -> Unit) {
         LocalInspectionMode provides true,
         LocalAsyncImagePreviewHandler provides AsyncImagePreviewHandler { ColorImage(0xFF4FC3F7.toInt()) },
     ) {
-        MaterialTheme(content = content)
+        AppTheme(darkTheme = false, content = content)
     }
 }
 
