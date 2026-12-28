@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.4.21"
-androidGradlePlugin = "9.2.1"
+androidGradlePlugin = "9.4.1"
 androidCompileSdk = "37"
 androidCompileSdkMinor = "2"
 compose = "1.12.2"
