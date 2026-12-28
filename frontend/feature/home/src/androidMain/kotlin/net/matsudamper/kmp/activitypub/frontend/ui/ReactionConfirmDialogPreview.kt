@@ -1,13 +1,13 @@
 package net.matsudamper.kmp.activitypub.frontend.ui
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @Preview
 @Composable
 private fun ReactionChangeDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ReactionConfirmDialog(
             uiState = ReactionConfirmDialogUiState(
                 title = "リアクションを変更",
@@ -23,7 +23,7 @@ private fun ReactionChangeDialogPreview() {
 @Preview
 @Composable
 private fun ReactionRemoveDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ReactionConfirmDialog(
             uiState = ReactionConfirmDialogUiState(
                 title = "リアクションを外す",
@@ -39,7 +39,7 @@ private fun ReactionRemoveDialogPreview() {
 @Preview
 @Composable
 private fun ReactionToLikeDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ReactionConfirmDialog(
             uiState = ReactionConfirmDialogUiState(
                 title = "リアクションを変更",

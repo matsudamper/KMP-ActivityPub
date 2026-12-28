@@ -1,6 +1,5 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.followinggroups
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -9,7 +8,7 @@ import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 @Preview
 @Composable
 private fun FollowingGroupsContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         FollowingGroupsContent(uiState = previewFollowingGroupsUiState, snackbarHostState = SnackbarHostState())
     }
 }
@@ -17,7 +16,7 @@ private fun FollowingGroupsContentPreview() {
 @Preview
 @Composable
 private fun FollowingGroupsContentEditingPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         FollowingGroupsContent(
             uiState = previewFollowingGroupsUiState.copy(
                 groups = previewFollowingGroupsUiState.groups.mapIndexed { index, item ->

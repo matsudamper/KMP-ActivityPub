@@ -21,6 +21,7 @@ import net.matsudamper.kmp.activitypub.frontend.screen.UserProfileDialogFrame
 import net.matsudamper.kmp.activitypub.frontend.screen.createPostBodyText
 import net.matsudamper.kmp.activitypub.frontend.screen.createTextWithEmojis
 import net.matsudamper.kmp.activitypub.frontend.screen.createUrlLinkedText
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 import net.matsudamper.kmp.activitypub.frontend.ui.PostItemUiState
 import net.matsudamper.kmp.activitypub.frontend.ui.ProfileContentTab
 import net.matsudamper.kmp.activitypub.frontend.ui.ProfileLinkUiState
@@ -32,7 +33,7 @@ import net.matsudamper.kmp.activitypub.frontend.ui.previewFollowMenu
 @Preview
 @Composable
 private fun UserProfileContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         CompositionLocalProvider(
             LocalInspectionMode provides true,
             LocalAsyncImagePreviewHandler provides AsyncImagePreviewHandler { ColorImage(0xFF5C6BC0.toInt()) },
@@ -169,7 +170,7 @@ private fun UserProfileContentPreview() {
 @Preview
 @Composable
 private fun UserProfileContentLikesPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UserProfileContent(
             uiState = LocalUserUiState.copy(
                 content = LocalUserContent.copy(
@@ -254,7 +255,7 @@ private fun UserProfileContentLikesPreview() {
 @Preview
 @Composable
 private fun UserProfileContentLocalUserPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UserProfileContent(
             uiState = LocalUserUiState,
             snackbarHostState = SnackbarHostState(),
@@ -265,7 +266,7 @@ private fun UserProfileContentLocalUserPreview() {
 @Preview(widthDp = 1200, heightDp = 800)
 @Composable
 private fun UserProfileDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         Box(
             modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)),
             contentAlignment = Alignment.Center,
@@ -283,7 +284,7 @@ private fun UserProfileDialogPreview() {
 @Preview
 @Composable
 private fun UserProfileContentMediaPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UserProfileContent(
             uiState = UserProfileScreenUiState(
                 content = UserProfileScreenUiState.Content.Loaded(
@@ -337,7 +338,7 @@ private fun UserProfileContentMediaPreview() {
 @Preview
 @Composable
 private fun UserProfileContentPostsLoadingPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UserProfileContent(
             uiState = LocalUserUiState.copy(
                 content = LocalUserContent.copy(
@@ -356,7 +357,7 @@ private fun UserProfileContentPostsLoadingPreview() {
 @Preview
 @Composable
 private fun UserProfileContentLoadMoreErrorPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UserProfileContent(
             uiState = LocalUserUiState.copy(
                 content = LocalUserContent.copy(
@@ -372,7 +373,7 @@ private fun UserProfileContentLoadMoreErrorPreview() {
 @Preview
 @Composable
 private fun UserProfileContentNotFoundPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UserProfileContent(
             uiState = UserProfileScreenUiState(
                 content = UserProfileScreenUiState.Content.NotFound,
@@ -396,7 +397,7 @@ private fun UserProfileContentNotFoundPreview() {
 @Preview
 @Composable
 private fun UserProfileBlockDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UserProfileContent(
             uiState = LocalUserUiState.copy(
                 blockDialog = UserProfileScreenUiState.BlockDialog(
@@ -414,7 +415,7 @@ private fun UserProfileBlockDialogPreview() {
 @Preview
 @Composable
 private fun UserProfileBlockServerDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         UserProfileContent(
             uiState = LocalUserUiState.copy(
                 blockDialog = UserProfileScreenUiState.BlockDialog(
@@ -435,7 +436,7 @@ private fun UserProfileBlockServerDialogPreview() {
 @Preview
 @Composable
 private fun UserProfileTopBarMenuPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             TopBarMenuItems(
                 blockMenuItemsVisible = true,

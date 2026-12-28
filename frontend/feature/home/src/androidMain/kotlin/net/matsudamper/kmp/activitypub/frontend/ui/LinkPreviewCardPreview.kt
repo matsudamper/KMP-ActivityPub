@@ -3,7 +3,6 @@ package net.matsudamper.kmp.activitypub.frontend.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +14,7 @@ import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @OptIn(ExperimentalCoilApi::class)
 @Preview
@@ -24,7 +24,7 @@ private fun LinkPreviewCardPreview() {
         LocalInspectionMode provides true,
         LocalAsyncImagePreviewHandler provides AsyncImagePreviewHandler { ColorImage(0xFF26A69A.toInt()) },
     ) {
-        MaterialTheme {
+        AppTheme(darkTheme = false) {
             Surface {
                 Column(
                     modifier = Modifier.padding(12.dp),

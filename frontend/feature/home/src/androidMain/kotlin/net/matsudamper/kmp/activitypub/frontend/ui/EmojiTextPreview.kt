@@ -23,13 +23,14 @@ import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @OptIn(ExperimentalCoilApi::class)
 @Preview
 @Composable
 private fun EmojiTextPreview() {
     CompositionLocalProvider(LocalInspectionMode provides true) {
-        MaterialTheme {
+        AppTheme(darkTheme = false) {
             Surface {
                 Column(
                     modifier = Modifier.padding(12.dp),

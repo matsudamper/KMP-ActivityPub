@@ -1,6 +1,5 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.settings
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -9,7 +8,7 @@ import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 @Preview
 @Composable
 private fun SettingsContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         SettingsContent(uiState = previewSettingsUiState, snackbarHostState = SnackbarHostState())
     }
 }

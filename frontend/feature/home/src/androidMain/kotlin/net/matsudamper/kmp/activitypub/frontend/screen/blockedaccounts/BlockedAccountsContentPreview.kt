@@ -1,6 +1,5 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.blockedaccounts
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -10,7 +9,7 @@ import net.matsudamper.kmp.activitypub.frontend.ui.UnblockDialogUiState
 @Preview
 @Composable
 private fun BlockedAccountsContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         BlockedAccountsContent(uiState = previewBlockedAccountsUiState, snackbarHostState = SnackbarHostState())
     }
 }
@@ -31,7 +30,7 @@ private fun BlockedAccountsContentEmptyDarkPreview() {
 @Preview
 @Composable
 private fun BlockedAccountsContentUnblockDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         BlockedAccountsContent(
             uiState = previewBlockedAccountsUiState.copy(
                 unblockDialog = UnblockDialogUiState(

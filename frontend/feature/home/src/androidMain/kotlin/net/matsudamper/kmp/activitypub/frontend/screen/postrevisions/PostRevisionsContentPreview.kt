@@ -1,15 +1,15 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.postrevisions
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import net.matsudamper.kmp.activitypub.frontend.screen.createPostBodyText
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 import net.matsudamper.kmp.activitypub.frontend.ui.PostItemUiState
 
 @Preview
 @Composable
 private fun PostRevisionsContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostRevisionsContent(
             uiState = PostRevisionsScreenUiState(
                 content = PostRevisionsScreenUiState.Content.Loaded(
@@ -29,7 +29,7 @@ private fun PostRevisionsContentPreview() {
 @Preview
 @Composable
 private fun PostRevisionsContentLoadingPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostRevisionsContent(
             uiState = PostRevisionsScreenUiState(
                 content = PostRevisionsScreenUiState.Content.Loading,
@@ -42,7 +42,7 @@ private fun PostRevisionsContentLoadingPreview() {
 @Preview
 @Composable
 private fun PostRevisionsContentErrorPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         PostRevisionsContent(
             uiState = PostRevisionsScreenUiState(
                 content = PostRevisionsScreenUiState.Content.Error(message = "ネットワークエラー"),

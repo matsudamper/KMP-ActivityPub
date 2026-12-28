@@ -1,6 +1,5 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.blockedservers
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -10,7 +9,7 @@ import net.matsudamper.kmp.activitypub.frontend.ui.UnblockDialogUiState
 @Preview
 @Composable
 private fun BlockedServersContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         BlockedServersContent(uiState = previewBlockedServersUiState, snackbarHostState = SnackbarHostState())
     }
 }
@@ -33,7 +32,7 @@ private fun BlockedServersContentEmptyDarkPreview() {
 @Preview
 @Composable
 private fun BlockedServersContentUnblockDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         BlockedServersContent(
             uiState = previewBlockedServersUiState.copy(
                 unblockDialog = UnblockDialogUiState(
