@@ -3,7 +3,6 @@ package net.matsudamper.kmp.activitypub.frontend.screen.profileedit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,12 +13,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.tooling.preview.Preview
 import net.matsudamper.kmp.activitypub.frontend.screen.ProfileEditDialogFrame
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 import net.matsudamper.kmp.activitypub.frontend.ui.PickedImageFile
 
 @Preview
 @Composable
 private fun ProfileEditContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ProfileEditContent(
             uiState = ProfileEditScreenUiState(
                 title = "プロフィールを編集",
@@ -72,7 +72,7 @@ private fun ProfileEditContentPreview() {
 @Preview(widthDp = 1280, heightDp = 800)
 @Composable
 private fun ProfileEditContentDialogPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         Box(
             modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)),
             contentAlignment = Alignment.Center,
@@ -115,7 +115,7 @@ private fun ProfileEditContentDialogPreview() {
 @Preview
 @Composable
 private fun ProfileEditContentErrorPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ProfileEditContent(
             uiState = ProfileEditScreenUiState(
                 title = "プロフィールを編集",
@@ -131,7 +131,7 @@ private fun ProfileEditContentErrorPreview() {
 @Preview
 @Composable
 private fun ProfileEditContentIconUploadingPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ProfileEditContent(
             uiState = ProfileEditScreenUiState(
                 title = "プロフィールを編集",
@@ -169,7 +169,7 @@ private fun ProfileEditContentIconUploadingPreview() {
 @Preview
 @Composable
 private fun ProfileEditContentHeaderUploadingPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ProfileEditContent(
             uiState = ProfileEditScreenUiState(
                 title = "プロフィールを編集",
@@ -207,7 +207,7 @@ private fun ProfileEditContentHeaderUploadingPreview() {
 @Preview
 @Composable
 private fun ProfileEditContentHeaderCropPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         ProfileEditContent(
             uiState = ProfileEditScreenUiState(
                 title = "ヘッダーの範囲を選ぶ",

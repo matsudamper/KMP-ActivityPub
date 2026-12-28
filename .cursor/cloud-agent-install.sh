@@ -68,8 +68,8 @@ set -o pipefail
 
 installed="$("$SDKMANAGER" --sdk_root="$ANDROID_HOME" --list_installed)"
 packages=()
-# compileSdk 37 の実パッケージ名は platforms;android-37 ではなく android-37.0
-echo "$installed" | grep -q 'platforms;android-37.0' || packages+=("platforms;android-37.0")
+# compileSdk 37.2 の実パッケージ名は platforms;android-37 ではなく android-37.2
+echo "$installed" | grep -q 'platforms;android-37.2' || packages+=("platforms;android-37.2")
 echo "$installed" | grep -q 'build-tools;37.0.0' || packages+=("build-tools;37.0.0")
 echo "$installed" | grep -q 'platform-tools' || packages+=("platform-tools")
 if [ "${#packages[@]}" -gt 0 ]; then

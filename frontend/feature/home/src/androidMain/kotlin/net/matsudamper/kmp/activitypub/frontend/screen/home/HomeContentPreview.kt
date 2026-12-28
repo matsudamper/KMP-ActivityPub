@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import net.matsudamper.kmp.activitypub.frontend.screen.post.PostContent
 import net.matsudamper.kmp.activitypub.frontend.screen.post.PostNavigationIcon
 import net.matsudamper.kmp.activitypub.frontend.screen.post.PostScreenUiState
 import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppFontSize
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 import net.matsudamper.kmp.activitypub.frontend.ui.ActorOnlyItem
 import net.matsudamper.kmp.activitypub.frontend.ui.DeleteNoteDialogUiState
 import net.matsudamper.kmp.activitypub.frontend.ui.PickedImageFile
@@ -121,7 +121,7 @@ private fun HomeContentPreviewTimelineColumnsEmpty() = HomeTimelinePreview(
 @Preview
 @Composable
 private fun TimelineTabsMenuItemsPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
             TimelineTabsMenuItems(
                 selectedColumn = previewTimelineColumns(items = listOf(), footer = HomeScreenUiState.TimelineFooter.None).first(),
@@ -1046,7 +1046,7 @@ private fun HomePreviewTheme(content: @Composable () -> Unit) {
         LocalInspectionMode provides true,
         LocalAsyncImagePreviewHandler provides AsyncImagePreviewHandler { ColorImage(0xFF26A69A.toInt()) },
     ) {
-        MaterialTheme(content = content)
+        AppTheme(darkTheme = false, content = content)
     }
 }
 

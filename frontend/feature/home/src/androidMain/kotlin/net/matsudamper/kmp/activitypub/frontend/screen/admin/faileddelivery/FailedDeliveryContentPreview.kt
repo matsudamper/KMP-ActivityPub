@@ -1,14 +1,14 @@
 package net.matsudamper.kmp.activitypub.frontend.screen.admin.faileddelivery
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppTheme
 
 @Preview
 @Composable
 private fun FailedDeliveryContentPreview() {
-    MaterialTheme {
+    AppTheme(darkTheme = false) {
         FailedDeliveryContent(
             uiState = FailedDeliveryScreenUiState(
                 content = FailedDeliveryScreenUiState.Content.Loaded(
