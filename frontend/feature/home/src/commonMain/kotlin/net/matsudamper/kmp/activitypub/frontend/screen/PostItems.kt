@@ -48,8 +48,7 @@ internal fun createPostItemUiState(
     contentWarningOpened: Boolean,
     linkPreviews: List<UserLinkPreviewsResult.LinkPreview>,
     quote: PostItemUiState.Quote?,
-    sensitiveImagesBlurred: Boolean,
-    blurToggledImageUrls: Set<String>,
+    sensitiveImageBlur: SensitiveImageBlur,
     authorTapAction: AuthorTapAction,
     menuItems: List<PostItemUiState.MenuItem>,
     postTapAction: PostTapAction,
@@ -139,17 +138,17 @@ internal fun createPostItemUiState(
             createPostImage(
                 image = image,
                 sensitive = body.sensitive,
-                sensitiveImagesBlurred = sensitiveImagesBlurred,
-                blurToggled = image.url in blurToggledImageUrls,
+                sensitiveImageBlur = sensitiveImageBlur,
                 onOpen = { onOpenImage(imageUrls, index) },
-                onToggleBlur = { onToggleImageBlur(imageUrls, image.url !in blurToggledImageUrls) },
+                onToggleBlur = { toggled -> onToggleImageBlur(imageUrls, toggled) },
             )
         },
         videos = body.videos.map { video ->
             PostItemUiState.Video(
                 url = video.url,
                 description = video.description,
-                firstFrameVisible = !(body.sensitive && sensitiveImagesBlurred),
+                firstFrameVisible = !(body.sensitive && sensitiveImageBlur.blurredByDefault),
+                playButtonVisible = !body.sensitive || sensitiveImageBlur.toggleable,
             )
         },
         poll = body.poll?.let { poll -> createPostPoll(poll = poll, emojis = body.emojis, now = Clock.System.now()) },

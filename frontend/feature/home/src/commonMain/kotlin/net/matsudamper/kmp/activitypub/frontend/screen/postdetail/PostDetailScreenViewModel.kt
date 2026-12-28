@@ -41,6 +41,8 @@ import net.matsudamper.kmp.activitypub.frontend.screen.ReactionChange
 import net.matsudamper.kmp.activitypub.frontend.screen.ReactionConfirmation
 import net.matsudamper.kmp.activitypub.frontend.screen.ReactionDecision
 import net.matsudamper.kmp.activitypub.frontend.screen.ReactionPickerTarget
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlur
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlurStore
 import net.matsudamper.kmp.activitypub.frontend.screen.awaitLoggedIn
 import net.matsudamper.kmp.activitypub.frontend.screen.confirm
 import net.matsudamper.kmp.activitypub.frontend.screen.createNoteMenuItems
@@ -54,7 +56,6 @@ import net.matsudamper.kmp.activitypub.frontend.screen.dismiss
 import net.matsudamper.kmp.activitypub.frontend.screen.loadQuote
 import net.matsudamper.kmp.activitypub.frontend.screen.toDialogUiState
 import net.matsudamper.kmp.activitypub.frontend.screen.toLikeState
-import net.matsudamper.kmp.activitypub.frontend.screen.withBlurToggled
 import net.matsudamper.kmp.activitypub.frontend.ui.DeleteNoteDialogUiState
 import net.matsudamper.kmp.activitypub.frontend.ui.PostItemUiState
 import org.koin.core.annotation.InjectedParam
@@ -68,6 +69,7 @@ internal class PostDetailScreenViewModel(
     private val createOpenOriginalMenuItems: CreateOpenOriginalMenuItemsUseCase,
     private val languageSettingStore: LanguageSettingStore,
     private val textTranslator: TextTranslator,
+    private val sensitiveImageBlurStore: SensitiveImageBlurStore,
 ) : ViewModel() {
     private val events = EventSender<Event>()
     internal val eventHandler = events.asHandler()
@@ -84,7 +86,7 @@ internal class PostDetailScreenViewModel(
                 openedContentWarningPostIds = setOf(),
                 post = PostState.Loading,
                 linkPreviews = listOf(),
-                blurToggledImageUrls = setOf(),
+                sharedSensitiveImageBlur = sensitiveImageBlurStore.stateFlow.value,
                 noteDeletion = NoteDeletionState.None,
                 reactionPicker = null,
                 reactionConfirmation = null,
@@ -126,6 +128,10 @@ internal class PostDetailScreenViewModel(
 
         override fun onClickClose() {
             viewModelScope.launch { events.send { it.closeToHome() } }
+        }
+
+        override fun onClickSensitiveImagesVisibility() {
+            if (viewModelStateFlow.value.loggedIn) sensitiveImageBlurStore.toggleAll()
         }
     }
 
@@ -174,6 +180,11 @@ internal class PostDetailScreenViewModel(
         }.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            sensitiveImageBlurStore.stateFlow.collect { blur ->
+                viewModelStateFlow.update { it.copy(sharedSensitiveImageBlur = blur) }
+            }
+        }
         viewModelScope.launch {
             postTranslations.stateFlow.collect { translation ->
                 viewModelStateFlow.update { it.copy(translation = translation) }
@@ -531,12 +542,6 @@ internal class PostDetailScreenViewModel(
         }
     }
 
-    private fun toggleImageBlur(imageUrls: List<String>, toggled: Boolean) {
-        viewModelStateFlow.update {
-            it.copy(blurToggledImageUrls = it.blurToggledImageUrls.withBlurToggled(imageUrls, toggled))
-        }
-    }
-
     /**
      * 保存していない投稿の id で開いたときは OGP を引けないので、開いたときに保存した投稿の id で引く
      */
@@ -577,13 +582,12 @@ internal class PostDetailScreenViewModel(
         createPostItemQuote(
             hasQuoteTarget = post.hasQuoteTarget,
             load = viewModelState.quotes[post.id],
-            sensitiveImagesBlurred = true,
-            blurToggledImageUrls = viewModelState.blurToggledImageUrls,
+            sensitiveImageBlur = viewModelState.sensitiveImageBlur,
             onOpenPostDetail = { postId -> viewModelScope.launch { events.send { it.navigateToPostDetail(postId) } } },
             onOpenUrl = { url -> viewModelScope.launch { events.send { it.openUrl(url) } } },
             onOpenProfile = { acct -> viewModelScope.launch { events.send { it.navigateToUserProfile(acct) } } },
             onOpenImage = { urls, index -> viewModelScope.launch { events.send { it.navigateToImage(urls, index) } } },
-            onToggleImageBlur = { imageUrls, toggled -> toggleImageBlur(imageUrls, toggled) },
+            onToggleImageBlur = sensitiveImageBlurStore::setToggled,
         )
 
     /**
@@ -622,6 +626,8 @@ internal class PostDetailScreenViewModel(
                     onDismiss = { viewModelStateFlow.update { it.copy(reactionConfirmation = null) } },
                 )
             },
+            sensitiveImagesVisibilityButtonVisible = viewModelState.loggedIn && viewModelState.post is PostState.Loaded,
+            sensitiveImagesBlurred = viewModelState.sensitiveImageBlur.blurredByDefault,
             listener = listener,
         )
     }
@@ -674,12 +680,11 @@ internal class PostDetailScreenViewModel(
             body = post.body.withoutReactionsUnlessLoggedIn(viewModelState.loggedIn),
             linkPreviews = listOf(),
             quote = createQuote(post, viewModelState),
-            sensitiveImagesBlurred = true,
+            sensitiveImageBlur = viewModelState.sensitiveImageBlur,
             translation = viewModelState.translation,
             contentWarningOpened = post.id in viewModelState.openedContentWarningPostIds,
             onToggleTranslation = postTranslations::toggle,
             onToggleContentWarning = { toggleContentWarning(post.id) },
-            blurToggledImageUrls = viewModelState.blurToggledImageUrls,
             authorTapAction = AuthorTapAction.OpenProfile {
                 val username = if (host == null) post.username else "${post.username}@$host"
                 viewModelScope.launch { events.send { it.navigateToUserProfile(username) } }
@@ -693,7 +698,7 @@ internal class PostDetailScreenViewModel(
             onOpenUrl = { url -> viewModelScope.launch { events.send { it.openUrl(url) } } },
             onOpenProfile = { acct -> viewModelScope.launch { events.send { it.navigateToUserProfile(acct) } } },
             onOpenImage = { urls, index -> viewModelScope.launch { events.send { it.navigateToImage(urls, index) } } },
-            onToggleImageBlur = { imageUrls, toggled -> toggleImageBlur(imageUrls, toggled) },
+            onToggleImageBlur = sensitiveImageBlurStore::setToggled,
             onShare = { url -> viewModelScope.launch { events.send { it.shareUrl(url) } } },
             onToggleLike = { toggleLike(post) },
             onToggleBoost = { toggleBoost(post) },
@@ -741,12 +746,11 @@ internal class PostDetailScreenViewModel(
             body = post.body.withoutReactionsUnlessLoggedIn(viewModelState.loggedIn),
             linkPreviews = viewModelState.linkPreviews,
             quote = createQuote(post, viewModelState),
-            sensitiveImagesBlurred = true,
+            sensitiveImageBlur = viewModelState.sensitiveImageBlur,
             translation = viewModelState.translation,
             contentWarningOpened = post.id in viewModelState.openedContentWarningPostIds,
             onToggleTranslation = postTranslations::toggle,
             onToggleContentWarning = { toggleContentWarning(post.id) },
-            blurToggledImageUrls = viewModelState.blurToggledImageUrls,
             authorTapAction = AuthorTapAction.OpenProfile {
                 val username = if (host == null) post.username else "${post.username}@$host"
                 viewModelScope.launch { events.send { it.navigateToUserProfile(username) } }
@@ -760,7 +764,7 @@ internal class PostDetailScreenViewModel(
             onOpenUrl = { url -> viewModelScope.launch { events.send { it.openUrl(url) } } },
             onOpenProfile = { acct -> viewModelScope.launch { events.send { it.navigateToUserProfile(acct) } } },
             onOpenImage = { urls, index -> viewModelScope.launch { events.send { it.navigateToImage(urls, index) } } },
-            onToggleImageBlur = { imageUrls, toggled -> toggleImageBlur(imageUrls, toggled) },
+            onToggleImageBlur = sensitiveImageBlurStore::setToggled,
             onShare = { url -> viewModelScope.launch { events.send { it.shareUrl(url) } } },
             onToggleLike = { toggleLike(post) },
             onToggleBoost = { toggleBoost(post) },
@@ -820,7 +824,7 @@ internal class PostDetailScreenViewModel(
         val openedContentWarningPostIds: Set<String>,
         val post: PostState,
         val linkPreviews: List<UserLinkPreviewsResult.LinkPreview>,
-        val blurToggledImageUrls: Set<String>,
+        val sharedSensitiveImageBlur: SensitiveImageBlur,
         val noteDeletion: NoteDeletionState,
         val reactionPicker: ReactionPickerTarget?,
         val reactionConfirmation: ReactionConfirmation?,
@@ -839,7 +843,13 @@ internal class PostDetailScreenViewModel(
          * 投稿の id ごとの引用先
          */
         val quotes: Map<String, QuoteLoad>,
-    )
+    ) {
+        /**
+         * ログインを確かめられるまでは、ログインしていないものとして開かせない
+         */
+        val sensitiveImageBlur: SensitiveImageBlur
+            get() = if (loggedIn) sharedSensitiveImageBlur else SensitiveImageBlur.Locked
+    }
 
     private enum class ReplyTargetLoad {
         /** 一番上の投稿が返信なら、表示されたときに取りに行く */

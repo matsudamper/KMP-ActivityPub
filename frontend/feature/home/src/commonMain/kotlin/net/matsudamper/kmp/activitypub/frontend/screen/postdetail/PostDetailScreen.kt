@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import net.matsudamper.kmp.activitypub.frontend.navigation.Navigator
 import net.matsudamper.kmp.activitypub.frontend.navigation.Screen
+import net.matsudamper.kmp.activitypub.frontend.screen.home.SensitiveImagesVisibilityButton
 import net.matsudamper.kmp.activitypub.frontend.screen.reaction.ReactionPickerDialog
 import net.matsudamper.kmp.activitypub.frontend.screen.topBarWindowInsets
 import net.matsudamper.kmp.activitypub.frontend.ui.DeleteNoteDialog
@@ -153,7 +154,18 @@ internal fun PostDetailContent(
                     IconButton(onClick = uiState.listener::onClickClose) {
                         Icon(imageVector = AppIcons.Close, contentDescription = "閉じる")
                     }
-                    Text(text = "投稿", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "投稿",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (uiState.sensitiveImagesVisibilityButtonVisible) {
+                        SensitiveImagesVisibilityButton(
+                            sensitiveImagesBlurred = uiState.sensitiveImagesBlurred,
+                            onClick = uiState.listener::onClickSensitiveImagesVisibility,
+                        )
+                    }
                 }
                 Column(
                     modifier = Modifier

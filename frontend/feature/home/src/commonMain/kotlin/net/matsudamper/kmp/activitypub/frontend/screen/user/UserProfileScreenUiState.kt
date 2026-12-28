@@ -29,6 +29,7 @@ data class UserProfileScreenUiState(
      */
     val blockDialog: BlockDialog?,
     val openOriginalMenuItemVisible: Boolean,
+    val sensitiveImagesVisibilityButtonVisible: Boolean,
     /**
      * 閲覧注意の画像を隠している間は true。ボタンのアイコンと説明が変わる
      */

@@ -62,6 +62,7 @@ private fun previewRevision(listKey: String, revisedAt: String, current: Boolean
             url = "https://example.social/images/$index.png",
             description = null,
             blurToggleButtonVisible = false,
+            clickEnabled = true,
             blurred = false,
             listener = AndroidPreviewImageListener,
         )

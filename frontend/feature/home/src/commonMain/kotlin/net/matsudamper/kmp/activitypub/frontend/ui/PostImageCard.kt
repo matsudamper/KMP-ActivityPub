@@ -39,6 +39,7 @@ internal fun PostImageCard(
     Surface(
         modifier = modifier.width(LinkPreviewCardWidth),
         onClick = image.listener::onClick,
+        enabled = image.clickEnabled,
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -68,6 +69,7 @@ internal fun PostImageTile(
     Surface(
         modifier = modifier,
         onClick = image.listener::onClick,
+        enabled = image.clickEnabled,
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -94,15 +96,7 @@ private fun BoxScope.PostImageLayers(image: PostItemUiState.Image) {
             modifier = Modifier.matchParentSize().blur(32.dp),
             contentScale = ContentScale.Crop,
         )
-        Text(
-            text = "閲覧注意",
-            modifier = Modifier
-                .align(Alignment.Center)
-                .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(50))
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.inverseOnSurface,
-        )
+        SensitiveLabel(modifier = Modifier.align(Alignment.Center))
     } else {
         AsyncImage(
             model = image.url,
@@ -131,6 +125,18 @@ private fun BoxScope.PostImageLayers(image: PostItemUiState.Image) {
             )
         }
     }
+}
+
+@Composable
+internal fun SensitiveLabel(modifier: Modifier = Modifier) {
+    Text(
+        text = "閲覧注意",
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.inverseOnSurface,
+    )
 }
 
 private const val BlurredImageLoadSizePx = 24

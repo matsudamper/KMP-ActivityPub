@@ -14,6 +14,8 @@ data class PostDetailScreenUiState(
     val deleteNoteDialog: DeleteNoteDialogUiState?,
     val reactionPickerDialog: ReactionPickerDialogUiState?,
     val reactionConfirmDialog: ReactionConfirmDialogUiState?,
+    val sensitiveImagesVisibilityButtonVisible: Boolean,
+    val sensitiveImagesBlurred: Boolean,
     val listener: Listener,
 ) {
     sealed interface Content {
@@ -98,5 +100,7 @@ data class PostDetailScreenUiState(
         fun onClickRetry()
 
         fun onClickClose()
+
+        fun onClickSensitiveImagesVisibility()
     }
 }

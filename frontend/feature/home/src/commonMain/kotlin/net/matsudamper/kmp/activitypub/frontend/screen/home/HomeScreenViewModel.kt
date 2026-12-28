@@ -81,6 +81,8 @@ import net.matsudamper.kmp.activitypub.frontend.screen.ReactionConfirmation
 import net.matsudamper.kmp.activitypub.frontend.screen.ReactionDecision
 import net.matsudamper.kmp.activitypub.frontend.screen.ReactionPickerTarget
 import net.matsudamper.kmp.activitypub.frontend.screen.ReplyTargetAuthorLoad
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlur
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlurStore
 import net.matsudamper.kmp.activitypub.frontend.screen.confirm
 import net.matsudamper.kmp.activitypub.frontend.screen.containsProfileMedia
 import net.matsudamper.kmp.activitypub.frontend.screen.createActorLabelUiState
@@ -101,7 +103,6 @@ import net.matsudamper.kmp.activitypub.frontend.screen.loadReplyTargetAuthor
 import net.matsudamper.kmp.activitypub.frontend.screen.theme.AppFontSize
 import net.matsudamper.kmp.activitypub.frontend.screen.toDialogUiState
 import net.matsudamper.kmp.activitypub.frontend.screen.toLikeState
-import net.matsudamper.kmp.activitypub.frontend.screen.withBlurToggled
 import net.matsudamper.kmp.activitypub.frontend.ui.DeleteNoteDialogUiState
 import net.matsudamper.kmp.activitypub.frontend.ui.PostItemUiState
 import net.matsudamper.kmp.activitypub.frontend.ui.ProfileContentTab
@@ -120,6 +121,7 @@ internal class HomeScreenViewModel(
     private val columnWidthStore: ColumnWidthStore,
     private val languageSettingStore: LanguageSettingStore,
     private val textTranslator: TextTranslator,
+    private val sensitiveImageBlurStore: SensitiveImageBlurStore,
 ) : ViewModel() {
     private val events = EventSender<Event>()
     internal val eventHandler = events.asHandler()
@@ -147,10 +149,7 @@ internal class HomeScreenViewModel(
                 linkPreviews = mapOf(),
                 quotes = mapOf(),
                 replyTargetAuthors = mapOf(),
-                imageBlur = ImageBlurState(
-                    sensitiveImagesBlurred = true,
-                    toggledImageUrls = setOf(),
-                ),
+                sensitiveImageBlur = sensitiveImageBlurStore.stateFlow.value,
                 notifications = NotificationsState.Loading,
                 search = SearchState(
                     query = "",
@@ -302,14 +301,7 @@ internal class HomeScreenViewModel(
         }
 
         override fun onClickSensitiveImagesVisibility() {
-            viewModelStateFlow.update {
-                it.copy(
-                    imageBlur = ImageBlurState(
-                        sensitiveImagesBlurred = !it.imageBlur.sensitiveImagesBlurred,
-                        toggledImageUrls = setOf(),
-                    ),
-                )
-            }
+            sensitiveImageBlurStore.toggleAll()
         }
 
         override fun onRefreshNotifications() {
@@ -493,6 +485,11 @@ internal class HomeScreenViewModel(
         }.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            sensitiveImageBlurStore.stateFlow.collect { blur ->
+                viewModelStateFlow.update { it.copy(sensitiveImageBlur = blur) }
+            }
+        }
         viewModelScope.launch {
             // プロフィール編集で変えた内容は、ホームを出したままでも読み直さずにここで反映する
             userApi.watchMyProfile().collect { profile ->
@@ -1281,13 +1278,6 @@ internal class HomeScreenViewModel(
         }
     }
 
-    private fun toggleImageBlur(imageUrls: List<String>, toggled: Boolean) {
-        viewModelStateFlow.update {
-            val urls = it.imageBlur.toggledImageUrls.withBlurToggled(imageUrls, toggled)
-            it.copy(imageBlur = it.imageBlur.copy(toggledImageUrls = urls))
-        }
-    }
-
     private fun loadLinkPreviews(postId: String) {
         if (postId in linkPreviewRequestedPostIds) return
         linkPreviewRequestedPostIds = linkPreviewRequestedPostIds + postId
@@ -1509,7 +1499,7 @@ internal class HomeScreenViewModel(
             timelineColumnDeleteDialog = createTimelineColumnDeleteDialog(viewModelState.timelineColumns),
             timelineRefreshing = viewModelState.timeline.pullToRefreshIndicatorShowing,
             timelineStreamStatus = viewModelState.timelineStream.status(),
-            sensitiveImagesBlurred = viewModelState.imageBlur.sensitiveImagesBlurred,
+            sensitiveImagesBlurred = viewModelState.sensitiveImageBlur.blurredByDefault,
             notifications = createNotifications(viewModelState),
             search = HomeScreenUiState.Search(
                 query = viewModelState.search.query,
@@ -1607,7 +1597,7 @@ internal class HomeScreenViewModel(
                 val likes = myPosts.likes
                 val media = createProfileMedia(
                     posts = posts.posts.filter { it.boostedNoteAuthor == null },
-                    sensitiveImagesBlurred = viewModelState.imageBlur.sensitiveImagesBlurred,
+                    sensitiveImageBlur = viewModelState.sensitiveImageBlur,
                     onOpenPost = ::navigateToPostDetail,
                 )
                 HomeScreenUiState.UserPosts.Loaded(
@@ -1642,20 +1632,18 @@ internal class HomeScreenViewModel(
                             quote = createPostItemQuote(
                                 hasQuoteTarget = post.hasQuoteTarget,
                                 load = viewModelState.quotes[post.postId],
-                                sensitiveImagesBlurred = viewModelState.imageBlur.sensitiveImagesBlurred,
-                                blurToggledImageUrls = viewModelState.imageBlur.toggledImageUrls,
+                                sensitiveImageBlur = viewModelState.sensitiveImageBlur,
                                 onOpenPostDetail = ::navigateToPostDetail,
                                 onOpenUrl = { url -> viewModelScope.launch { events.send { it.openUrl(url) } } },
                                 onOpenProfile = { acct -> viewModelScope.launch { events.send { it.navigateToUserProfile(acct) } } },
                                 onOpenImage = { urls, index -> viewModelScope.launch { events.send { it.navigateToImage(urls, index) } } },
-                                onToggleImageBlur = { imageUrls, toggled -> toggleImageBlur(imageUrls, toggled) },
+                                onToggleImageBlur = sensitiveImageBlurStore::setToggled,
                             ),
-                            sensitiveImagesBlurred = viewModelState.imageBlur.sensitiveImagesBlurred,
+                            sensitiveImageBlur = viewModelState.sensitiveImageBlur,
                             translation = viewModelState.translation,
                             contentWarningOpened = post.postId in viewModelState.openedContentWarningPostIds,
                             onToggleTranslation = postTranslations::toggle,
                             onToggleContentWarning = { toggleContentWarning(post.postId) },
-                            blurToggledImageUrls = viewModelState.imageBlur.toggledImageUrls,
                             authorTapAction = if (boostedNoteAuthor == null) {
                                 AuthorTapAction.AlreadyOnAuthorProfile
                             } else {
@@ -1673,7 +1661,7 @@ internal class HomeScreenViewModel(
                             onOpenUrl = { url -> viewModelScope.launch { events.send { it.openUrl(url) } } },
                             onOpenProfile = { acct -> viewModelScope.launch { events.send { it.navigateToUserProfile(acct) } } },
                             onOpenImage = { urls, index -> viewModelScope.launch { events.send { it.navigateToImage(urls, index) } } },
-                            onToggleImageBlur = { imageUrls, toggled -> toggleImageBlur(imageUrls, toggled) },
+                            onToggleImageBlur = sensitiveImageBlurStore::setToggled,
                             onShare = { url -> viewModelScope.launch { events.send { it.shareUrl(url) } } },
                             onToggleLike = {
                                 val reactionPostId = post.reactionPostId
@@ -1747,12 +1735,11 @@ internal class HomeScreenViewModel(
             body = post.body,
             linkPreviews = viewModelState.linkPreviews[post.id].orEmpty(),
             quote = createQuote(post, viewModelState),
-            sensitiveImagesBlurred = viewModelState.imageBlur.sensitiveImagesBlurred,
+            sensitiveImageBlur = viewModelState.sensitiveImageBlur,
             translation = viewModelState.translation,
             contentWarningOpened = post.id in viewModelState.openedContentWarningPostIds,
             onToggleTranslation = postTranslations::toggle,
             onToggleContentWarning = { toggleContentWarning(post.id) },
-            blurToggledImageUrls = viewModelState.imageBlur.toggledImageUrls,
             authorTapAction = AuthorTapAction.OpenProfile {
                 viewModelScope.launch { events.send { it.navigateToUserProfile(profileAcct) } }
             },
@@ -1761,7 +1748,7 @@ internal class HomeScreenViewModel(
             onOpenUrl = { url -> viewModelScope.launch { events.send { it.openUrl(url) } } },
             onOpenProfile = { acct -> viewModelScope.launch { events.send { it.navigateToUserProfile(acct) } } },
             onOpenImage = { urls, index -> viewModelScope.launch { events.send { it.navigateToImage(urls, index) } } },
-            onToggleImageBlur = { imageUrls, toggled -> toggleImageBlur(imageUrls, toggled) },
+            onToggleImageBlur = sensitiveImageBlurStore::setToggled,
             onShare = { url -> viewModelScope.launch { events.send { it.shareUrl(url) } } },
             onToggleLike = { toggleLike(postId = post.reactionPostId, body = post.body) },
             onToggleBoost = {
@@ -1829,13 +1816,12 @@ internal class HomeScreenViewModel(
         createPostItemQuote(
             hasQuoteTarget = post.hasQuoteTarget,
             load = viewModelState.quotes[post.id],
-            sensitiveImagesBlurred = viewModelState.imageBlur.sensitiveImagesBlurred,
-            blurToggledImageUrls = viewModelState.imageBlur.toggledImageUrls,
+            sensitiveImageBlur = viewModelState.sensitiveImageBlur,
             onOpenPostDetail = ::navigateToPostDetail,
             onOpenUrl = { url -> viewModelScope.launch { events.send { it.openUrl(url) } } },
             onOpenProfile = { acct -> viewModelScope.launch { events.send { it.navigateToUserProfile(acct) } } },
             onOpenImage = { urls, index -> viewModelScope.launch { events.send { it.navigateToImage(urls, index) } } },
-            onToggleImageBlur = { imageUrls, toggled -> toggleImageBlur(imageUrls, toggled) },
+            onToggleImageBlur = sensitiveImageBlurStore::setToggled,
         )
 
     private fun createTimelineColumns(viewModelState: ViewModelState, feeds: Map<TimelineSource, TimelineFeeds.Feed>): List<HomeScreenUiState.TimelineColumn> {
@@ -2000,12 +1986,11 @@ internal class HomeScreenViewModel(
             body = post.body,
             linkPreviews = viewModelState.linkPreviews[post.id].orEmpty(),
             quote = createQuote(post, viewModelState),
-            sensitiveImagesBlurred = viewModelState.imageBlur.sensitiveImagesBlurred,
+            sensitiveImageBlur = viewModelState.sensitiveImageBlur,
             translation = viewModelState.translation,
             contentWarningOpened = post.id in viewModelState.openedContentWarningPostIds,
             onToggleTranslation = postTranslations::toggle,
             onToggleContentWarning = { toggleContentWarning(post.id) },
-            blurToggledImageUrls = viewModelState.imageBlur.toggledImageUrls,
             authorTapAction = AuthorTapAction.OpenProfile {
                 val host = post.host
                 viewModelScope.launch {
@@ -2020,7 +2005,7 @@ internal class HomeScreenViewModel(
             onOpenUrl = { url -> viewModelScope.launch { events.send { it.openUrl(url) } } },
             onOpenProfile = { acct -> viewModelScope.launch { events.send { it.navigateToUserProfile(acct) } } },
             onOpenImage = { urls, index -> viewModelScope.launch { events.send { it.navigateToImage(urls, index) } } },
-            onToggleImageBlur = { imageUrls, toggled -> toggleImageBlur(imageUrls, toggled) },
+            onToggleImageBlur = sensitiveImageBlurStore::setToggled,
             onShare = { url -> viewModelScope.launch { events.send { it.shareUrl(url) } } },
             onToggleLike = { toggleLike(postId = post.reactionPostId, body = post.body) },
             onToggleBoost = {
@@ -2223,7 +2208,7 @@ internal class HomeScreenViewModel(
          * 投稿の id ごとの返信先の投稿者
          */
         val replyTargetAuthors: Map<String, ReplyTargetAuthorLoad>,
-        val imageBlur: ImageBlurState,
+        val sensitiveImageBlur: SensitiveImageBlur,
         val notifications: NotificationsState,
         val search: SearchState,
         val profile: ProfileState,
@@ -2310,14 +2295,6 @@ internal class HomeScreenViewModel(
          */
         StoppedByUser,
     }
-
-    /**
-     * @param toggledImageUrls 一括で切り替えたら、画像ごとに開け閉めした分は捨てて揃える
-     */
-    private data class ImageBlurState(
-        val sensitiveImagesBlurred: Boolean,
-        val toggledImageUrls: Set<String>,
-    )
 
     private sealed interface NotificationsState {
         data object Loading : NotificationsState

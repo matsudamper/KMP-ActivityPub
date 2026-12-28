@@ -38,8 +38,7 @@ internal suspend fun UserApi.loadQuote(postId: String): QuoteLoad =
 internal fun createPostItemQuote(
     hasQuoteTarget: Boolean,
     load: QuoteLoad?,
-    sensitiveImagesBlurred: Boolean,
-    blurToggledImageUrls: Set<String>,
+    sensitiveImageBlur: SensitiveImageBlur,
     onOpenPostDetail: (postId: String) -> Unit,
     onOpenUrl: (url: String) -> Unit,
     onOpenProfile: (acct: String) -> Unit,
@@ -49,8 +48,7 @@ internal fun createPostItemQuote(
     if (!hasQuoteTarget) return null
     return createQuote(
         load = load,
-        sensitiveImagesBlurred = sensitiveImagesBlurred,
-        blurToggledImageUrls = blurToggledImageUrls,
+        sensitiveImageBlur = sensitiveImageBlur,
         onOpenPostDetail = onOpenPostDetail,
         onOpenUrl = onOpenUrl,
         onOpenProfile = onOpenProfile,
@@ -64,8 +62,7 @@ internal fun createPostItemQuote(
  */
 internal fun createQuote(
     load: QuoteLoad?,
-    sensitiveImagesBlurred: Boolean,
-    blurToggledImageUrls: Set<String>,
+    sensitiveImageBlur: SensitiveImageBlur,
     onOpenPostDetail: ((postId: String) -> Unit)?,
     onOpenUrl: (url: String) -> Unit,
     onOpenProfile: (acct: String) -> Unit,
@@ -95,10 +92,9 @@ internal fun createQuote(
                     createPostImage(
                         image = image,
                         sensitive = quoted.body.sensitive,
-                        sensitiveImagesBlurred = sensitiveImagesBlurred,
-                        blurToggled = image.url in blurToggledImageUrls,
+                        sensitiveImageBlur = sensitiveImageBlur,
                         onOpen = { onOpenImage(imageUrls, index) },
-                        onToggleBlur = { onToggleImageBlur(imageUrls, image.url !in blurToggledImageUrls) },
+                        onToggleBlur = { toggled -> onToggleImageBlur(imageUrls, toggled) },
                     )
                 },
                 listener = onOpenPostDetail?.let { navigate ->

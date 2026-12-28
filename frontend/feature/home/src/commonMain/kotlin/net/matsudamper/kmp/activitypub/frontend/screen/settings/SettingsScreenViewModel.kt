@@ -18,6 +18,7 @@ import net.matsudamper.kmp.activitypub.frontend.logic.theme.ThemeSettingStore
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserAdminAccessResult
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserApi
 import net.matsudamper.kmp.activitypub.frontend.logic.user.UserLogoutResult
+import net.matsudamper.kmp.activitypub.frontend.screen.SensitiveImageBlurStore
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
@@ -25,6 +26,7 @@ internal class SettingsScreenViewModel(
     private val api: UserApi,
     private val themeSettingStore: ThemeSettingStore,
     private val linkOpenSettingStore: LinkOpenSettingStore,
+    private val sensitiveImageBlurStore: SensitiveImageBlurStore,
 ) : ViewModel() {
     private val events = EventSender<Event>()
     internal val eventHandler = events.asHandler()
@@ -162,6 +164,7 @@ internal class SettingsScreenViewModel(
                     viewModelStateFlow.update { it.copy(loggingOut = false) }
                 }
             if (error == null) {
+                sensitiveImageBlurStore.reset()
                 events.send { it.loggedOut() }
             } else {
                 events.send { it.showMessage(error) }
