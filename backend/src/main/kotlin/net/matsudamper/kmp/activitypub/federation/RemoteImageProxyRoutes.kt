@@ -4,6 +4,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.uri
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondBytesWriter
@@ -12,6 +13,8 @@ import io.ktor.server.routing.get
 import io.ktor.utils.io.writeFully
 import net.matsudamper.kmp.activitypub.logic.RemoteImageProxy
 import net.matsudamper.kmp.activitypub.logic.RemoteImageProxyResult
+import net.matsudamper.kmp.activitypub.logic.RemoteImageThumbnailResult
+import net.matsudamper.kmp.activitypub.telemetry.withOpenTelemetryContext
 
 /**
  * Cloudflare に edge でキャッシュさせる。Set-Cookie や Vary を付けるとキャッシュされなくなるので付けない
@@ -23,6 +26,39 @@ internal fun Route.remoteImageProxyRoutes(proxy: RemoteImageProxy) {
             signature = call.parameters["signature"].orEmpty(),
         ) { result ->
             respondRemoteImage(call = call, result = result)
+        }
+    }
+}
+
+/**
+ * 縮小は重いので Cloudflare に edge でキャッシュさせる。キャッシュを避けて繰り返し縮小させられないよう、発行した形そのままの URL だけを受け付ける
+ */
+internal fun Route.remoteImageThumbnailRoutes(proxy: RemoteImageProxy) {
+    get("${RemoteImageProxy.THUMBNAIL_PATH_PREFIX}/{encodedUrl}/{signature}${RemoteImageProxy.PATH_SUFFIX}") {
+        call.response.header(CONTENT_TYPE_OPTIONS_HEADER, "nosniff")
+        val encodedUrl = call.parameters["encodedUrl"].orEmpty()
+        val signature = call.parameters["signature"].orEmpty()
+        val result =
+            if (call.request.uri == RemoteImageProxy.thumbnailPath(encodedUrl = encodedUrl, signature = signature)) {
+                withOpenTelemetryContext { proxy.renderThumbnail(encodedUrl = encodedUrl, signature = signature) }
+            } else {
+                RemoteImageThumbnailResult.NotIssued
+            }
+        when (result) {
+            is RemoteImageThumbnailResult.Found -> {
+                call.response.header(HttpHeaders.CacheControl, "public, max-age=2592000")
+                call.respondBytes(bytes = result.webpBytes, contentType = ContentType.parse("image/webp"), status = HttpStatusCode.OK)
+            }
+
+            RemoteImageThumbnailResult.Unavailable -> {
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                call.respondBytes(bytes = byteArrayOf(), status = HttpStatusCode.BadGateway)
+            }
+
+            RemoteImageThumbnailResult.NotIssued -> {
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                call.respondBytes(bytes = byteArrayOf(), status = HttpStatusCode.NotFound)
+            }
         }
     }
 }

@@ -119,6 +119,7 @@ class ServerEnv(
                     audience = required("S3_AUDIENCE"),
                     pathStyleAccess = requiredBoolean("S3_PATH_STYLE_ACCESS"),
                 ),
+                imageResizerEndpoint = env["IMAGE_RESIZER_ENDPOINT"]?.ifEmpty { null }?.let { URI(it) },
             )
         } else {
             null
@@ -149,9 +150,13 @@ class ServerEnv(
     }
 }
 
+/**
+ * @param imageResizerEndpoint サムネイルを作る s3-image-resizer。無ければサムネイルを作らず、元の画像を使う
+ */
 class S3Env(
     val oidc: OidcEnv,
     val imageStorage: S3ImageStorageConfig,
+    val imageResizerEndpoint: URI?,
 )
 
 class OidcEnv(

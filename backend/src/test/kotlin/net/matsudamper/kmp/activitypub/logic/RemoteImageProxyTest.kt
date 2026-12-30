@@ -12,6 +12,8 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
+import net.matsudamper.kmp.activitypub.FakeThumbnailRenderer
+import net.matsudamper.kmp.activitypub.imagestorage.ThumbnailResult
 
 @Suppress("RemoveRedundantBackticks", "NonAsciiCharacters")
 class RemoteImageProxyTest {
@@ -119,6 +121,7 @@ class RemoteImageProxyTest {
                 origin = "https://example.com",
                 signingKey = "key-1".encodeToByteArray(),
                 fetcher = { ByteArrayRemoteImageBody(png, contentLength = NotePostService.MAX_IMAGE_BYTES + 1L) },
+                thumbnailRenderer = null,
             )
         val (encodedUrl, signature) = split(checkNotNull(tooLargeProxy.proxyUrlOf(REMOTE_URL)))
 
@@ -134,6 +137,7 @@ class RemoteImageProxyTest {
                 origin = "https://example.com",
                 signingKey = "key-1".encodeToByteArray(),
                 fetcher = { url -> remoteIcons[url]?.let { ByteArrayRemoteImageBody(it, contentLength = null) } },
+                thumbnailRenderer = null,
             )
         val (encodedUrl, signature) = split(checkNotNull(noLengthProxy.proxyUrlOf(REMOTE_URL)))
 
@@ -155,11 +159,73 @@ class RemoteImageProxyTest {
                         override fun close() = Unit
                     }
                 },
+                thumbnailRenderer = null,
             )
         val (encodedUrl, signature) = split(checkNotNull(brokenProxy.proxyUrlOf(REMOTE_URL)))
 
         assertEquals(RemoteImageProxyResult.Unavailable, brokenProxy.fetchBlocking(encodedUrl = encodedUrl, signature = signature))
     }
+
+    @Test
+    fun `発行したサムネイル URL で相手の画像を縮小する`() {
+        val png = TestProfileIcons.read("400x400.png")
+        remoteIcons[REMOTE_URL] = png
+        val renderer = FakeThumbnailRenderer(ThumbnailResult.Success(WEBP))
+        val thumbnailProxy = createThumbnailProxy(renderer)
+
+        val url = checkNotNull(thumbnailProxy.thumbnailUrlOf(REMOTE_URL))
+        val (encodedUrl, signature) = split(url)
+        val result = runBlocking { thumbnailProxy.renderThumbnail(encodedUrl = encodedUrl, signature = signature) }
+
+        assertEquals("https://example.com/proxy/thumbnail/$encodedUrl/$signature.bin", url)
+        assertContentEquals(WEBP, assertIs<RemoteImageThumbnailResult.Found>(result).webpBytes)
+        assertContentEquals(png, renderer.images.single())
+    }
+
+    @Test
+    fun `元の画像を中継する URL の署名や合わない署名では、取得も縮小もしない`() {
+        remoteIcons[REMOTE_URL] = TestProfileIcons.read("400x400.png")
+        val renderer = FakeThumbnailRenderer(ThumbnailResult.Success(WEBP))
+        val thumbnailProxy = createThumbnailProxy(renderer)
+        val (encodedUrl, originalSignature) = split(checkNotNull(thumbnailProxy.proxyUrlOf(REMOTE_URL)))
+        val (_, otherSignature) = split(checkNotNull(thumbnailProxy.thumbnailUrlOf("https://remote.example/other.png")))
+
+        for (signature in listOf(originalSignature, otherSignature, "")) {
+            val result = runBlocking { thumbnailProxy.renderThumbnail(encodedUrl = encodedUrl, signature = signature) }
+            assertEquals(RemoteImageThumbnailResult.NotIssued, result)
+        }
+        assertEquals(listOf(), fetchedUrls)
+        assertEquals(listOf(), renderer.images)
+    }
+
+    @Test
+    fun `画像ではないものは縮小に回さない`() {
+        remoteIcons[REMOTE_URL] = "<svg/>".encodeToByteArray()
+        val renderer = FakeThumbnailRenderer(ThumbnailResult.Success(WEBP))
+        val thumbnailProxy = createThumbnailProxy(renderer)
+        val (encodedUrl, signature) = split(checkNotNull(thumbnailProxy.thumbnailUrlOf(REMOTE_URL)))
+
+        val result = runBlocking { thumbnailProxy.renderThumbnail(encodedUrl = encodedUrl, signature = signature) }
+
+        assertEquals(RemoteImageThumbnailResult.Unavailable, result)
+        assertEquals(listOf(), renderer.images)
+    }
+
+    @Test
+    fun `サムネイルを作れなければ元の画像を中継する URL を使う`() {
+        assertEquals(proxy.proxyUrlOf(REMOTE_URL), proxy.thumbnailUrlOf(REMOTE_URL))
+    }
+
+    private fun createThumbnailProxy(renderer: FakeThumbnailRenderer): RemoteImageProxy =
+        RemoteImageProxy(
+            origin = "https://example.com",
+            signingKey = "key-1".encodeToByteArray(),
+            fetcher = { url ->
+                fetchedUrls += url
+                remoteIcons[url]?.let(::ByteArrayRemoteImageBody)
+            },
+            thumbnailRenderer = renderer,
+        )
 
     private fun createProxy(signingKey: ByteArray): RemoteImageProxy =
         RemoteImageProxy(
@@ -169,6 +235,7 @@ class RemoteImageProxyTest {
                 fetchedUrls += url
                 remoteIcons[url]?.let(::ByteArrayRemoteImageBody)
             },
+            thumbnailRenderer = null,
         )
 
     private fun fetch(proxyUrl: String): Any {
@@ -207,5 +274,6 @@ class RemoteImageProxyTest {
 
     private companion object {
         const val REMOTE_URL = "https://remote.example/media/icon.png"
+        val WEBP = "webp".encodeToByteArray()
     }
 }

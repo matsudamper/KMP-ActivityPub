@@ -12,7 +12,6 @@ import net.matsudamper.kmp.activitypub.repository.RemoteMediaKind
 import net.matsudamper.kmp.activitypub.repository.StampCount
 import net.matsudamper.kmp.activitypub.repository.TimelineNoteRef
 import net.matsudamper.kmp.activitypub.repository.TimelinePostImage
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
@@ -99,26 +98,25 @@ internal fun createQlPostEmojis(
     }
 }
 
-internal fun createQlPostImage(url: String, description: String?): QlPostImage = QlPostImage(
-    url = url,
-    thumbnailUrl = url.toHttpUrl().newBuilder().addQueryParameter("type", "thumbnail").build().toString(),
-    description = description,
-)
-
 // Web では CORS を返さないサーバーの画像を読めないので、中継できない画像は返さない
 private fun List<TimelinePostImage>.toQlPostImages(diContainer: DiContainer): List<QlPostImage> = mapNotNull { image ->
-    val url =
-        when (image) {
-            is TimelinePostImage.Remote ->
-                when (image.mediaKind) {
-                    RemoteMediaKind.Image -> diContainer.remoteImageProxy?.proxyUrlOf(image.url)
-                    RemoteMediaKind.Video -> null
-                }
-
-            is TimelinePostImage.Local ->
-                if (image.isVideo()) null else diContainer.noteImageUrls?.url(image.publicId)
+    val url: String?
+    val thumbnailUrl: String?
+    when (image) {
+        is TimelinePostImage.Remote -> {
+            if (image.mediaKind != RemoteMediaKind.Image) return@mapNotNull null
+            url = diContainer.remoteImageProxy?.proxyUrlOf(image.url)
+            thumbnailUrl = diContainer.remoteImageProxy?.thumbnailUrlOf(image.url)
         }
-    url?.let { createQlPostImage(url = it, description = image.description) }
+
+        is TimelinePostImage.Local -> {
+            if (image.isVideo()) return@mapNotNull null
+            url = diContainer.noteImageUrls?.url(image.publicId)
+            thumbnailUrl = diContainer.noteImageUrls?.thumbnailUrl(image.publicId)
+        }
+    }
+    if (url == null || thumbnailUrl == null) return@mapNotNull null
+    QlPostImage(url = url, thumbnailUrl = thumbnailUrl, description = image.description)
 }
 
 // 動画は video 要素で読むので CORS が無くても再生できる。中継はしない。

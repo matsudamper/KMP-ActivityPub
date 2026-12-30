@@ -52,6 +52,9 @@ services:
       # STS_ENDPOINT: https://sts.example.com
       # S3_PATH_STYLE_ACCESS: "true"
       # S3_ROLE_SESSION_NAME: kmp-activitypub-image-upload
+      # サムネイルを作る https://github.com/matsudamper/s3-image-resizer の URL。未設定なら縮小せず元の画像を使う。
+      # resizer の OIDC_ISSUER・OIDC_AUDIENCE・STS・S3 は、こちらの OIDC_ISSUER・S3_AUDIENCE・STS・S3 に揃える
+      # IMAGE_RESIZER_ENDPOINT: http://s3-image-resizer:8080
       # OpenTelemetry の送り先。未設定だと localhost:4318 に送ろうとして失敗し続ける
       # OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       # OTEL_RESOURCE_ATTRIBUTES: service.name=kmp-activitypub,deployment.environment.name=production

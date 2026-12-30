@@ -1,7 +1,6 @@
 package net.matsudamper.kmp.activitypub.imagestorage.s3
 
 import java.time.Duration
-import net.matsudamper.kmp.activitypub.imagestorage.ImagePath
 import net.matsudamper.kmp.activitypub.imagestorage.ImageStorage
 import net.matsudamper.kmp.activitypub.shared.AccountId
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
@@ -29,7 +28,7 @@ class S3ImageStorage(
      * 大きさの分からないストリームを一時ファイルに書かずに送るため、マルチパートで少しずつ送る
      */
     override fun put(request: ImageStorage.PutRequest): ImageStorage.PutResult {
-        val key = objectKey(request.path)
+        val key = request.path.toS3ObjectKey()
         val s3Client =
             runCatching { createS3Client(request.ownerAccountId) }
                 .getOrElse { return ImageStorage.PutResult.Failure(it) }
@@ -70,7 +69,7 @@ class S3ImageStorage(
                     s3Client.getObjectAsBytes(
                         GetObjectRequest.builder()
                             .bucket(config.bucket)
-                            .key(objectKey(request.path))
+                            .key(request.path.toS3ObjectKey())
                             .build(),
                     )
                 ImageStorage.GetResult.Success(
@@ -92,7 +91,7 @@ class S3ImageStorage(
                 s3Client.deleteObject(
                     DeleteObjectRequest.builder()
                         .bucket(config.bucket)
-                        .key(objectKey(request.path))
+                        .key(request.path.toS3ObjectKey())
                         .build(),
                 )
             }
@@ -116,7 +115,7 @@ class S3ImageStorage(
                         .getObjectRequest(
                             GetObjectRequest.builder()
                                 .bucket(config.bucket)
-                                .key(objectKey(request.path))
+                                .key(request.path.toS3ObjectKey())
                                 .build(),
                         )
                         .build(),
@@ -187,8 +186,6 @@ class S3ImageStorage(
         S3Configuration.builder()
             .pathStyleAccessEnabled(config.pathStyleAccess)
             .build()
-
-    private fun objectKey(path: ImagePath): String = "img/${path.value}"
 
     private companion object {
         /**
