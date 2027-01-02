@@ -18,7 +18,6 @@ plugins {
     alias(libs.plugins.graphql.codegen) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
-    alias(libs.plugins.paparazzi) apply false
     alias(libs.plugins.koin.compiler) apply false
 }
 
@@ -208,7 +207,7 @@ tasks.register("compileAll") {
 
 tasks.register("testFrontend") {
     group = "verification"
-    description = "frontendのテストをまとめて実行する（Androidはdebugのみ、Paparazziは個別実行）"
+    description = "frontendのテストをまとめて実行する（Androidはdebugのみ）"
     dependsOn(
         subprojects
             .filter { project -> project.path.startsWith(":frontend:") }

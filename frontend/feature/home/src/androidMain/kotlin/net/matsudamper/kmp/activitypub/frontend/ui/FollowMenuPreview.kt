@@ -1,7 +1,9 @@
 package net.matsudamper.kmp.activitypub.frontend.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -43,10 +45,12 @@ private fun FollowMenuPreview() {
 @Preview
 @Composable
 private fun AddFollowingGroupDialogPreview() {
-    AppTheme(darkTheme = false) {
-        AddFollowingGroupDialog(
-            uiState = AddFollowingGroupDialogUiState(inputEnabled = true, listener = AndroidPreviewAddFollowingGroupDialogListener),
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        AppTheme(darkTheme = false) {
+            AddFollowingGroupDialog(
+                uiState = AddFollowingGroupDialogUiState(inputEnabled = true, listener = AndroidPreviewAddFollowingGroupDialogListener),
+            )
+        }
     }
 }
 

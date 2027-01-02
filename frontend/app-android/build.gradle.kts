@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.compose)
-    alias(libs.plugins.paparazzi)
     alias(libs.plugins.protobuf)
     alias(libs.plugins.koin.compiler)
 }
@@ -71,23 +70,12 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        val isPaparazziRequested =
-            gradle.startParameter.taskNames.any { taskName ->
-                taskName.contains("Paparazzi", ignoreCase = true)
-            }
         unitTests.all { test ->
             test.javaLauncher.set(
                 javaToolchains.launcherFor {
                     languageVersion.set(JavaLanguageVersion.of(25))
                 },
             )
-            test.useJUnit {
-                if (isPaparazziRequested) {
-                    includeCategories("net.matsudamper.kmp.activitypub.android.PaparazziTestCategory")
-                } else {
-                    excludeCategories("net.matsudamper.kmp.activitypub.android.PaparazziTestCategory")
-                }
-            }
         }
     }
 }
@@ -115,6 +103,7 @@ dependencies {
     implementation(compose.runtime)
     implementation(compose.foundation)
     implementation(compose.ui)
+    debugImplementation(compose.uiTooling)
     implementation(compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.navigation3.ui)
@@ -141,9 +130,7 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
-    testImplementation(libs.paparazzi)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core.ktx)
-    testImplementation(libs.composable.preview.scanner.android)
 }
